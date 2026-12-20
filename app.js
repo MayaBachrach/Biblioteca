@@ -63,7 +63,7 @@ if (!settings.themeV) { settings.theme = 'auto'; settings.themeV = 1; }
 settings.lh = DEFAULTS.lh; settings.mg = DEFAULTS.mg;
 _lock(settings);
 const saveSettings = () => localStorage.setItem('biblioteca.settings', JSON.stringify(settings));
-const FONTS = { serif: 'Georgia,"Iowan Old Style","Times New Roman",serif', sans: 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif', mono: 'ui-monospace,Menlo,Consolas,monospace' };
+const FONTS = { serif: 'ui-serif,"New York","Iowan Old Style",Georgia,"Times New Roman",serif', sans: 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif', mono: 'ui-monospace,Menlo,Consolas,monospace' };
 const MARGINS = [10, 26, 46, 72];
 
 // Dark only:  the book itself uses the theme picked in its Appearance menu.
@@ -79,7 +79,7 @@ applyTheme();
 /* ---------- in-app confirm dialog (native confirm() is blocked in sandboxed frames) ---------- */
 function ask(title, msg, okLabel = 'OK') {
   return new Promise((res) => {
-    const d = $('#dlg'); $('#dlg-title').textContent = title; $('#dlg-msg').textContent = msg; $('#dlg-ok').textContent = okLabel; d.hidden = false;
+    const d = $('#dlg'); $('#dlg-title').textContent = title; $('#dlg-msg').textContent = msg; $('#dlg-ok').textContent = okLabel; $('#dlg-ok').classList.toggle('danger', /remove|delete/i.test(okLabel)); d.hidden = false;
     const done = (v) => { d.hidden = true; $('#dlg-ok').onclick = $('#dlg-cancel').onclick = d.onclick = null; res(v); };
     $('#dlg-ok').onclick = () => done(true); $('#dlg-cancel').onclick = () => done(false);
     d.onclick = (e) => { if (e.target === d) done(false); };
@@ -343,10 +343,9 @@ async function renderLibrary() {
   $('#empty').hidden = books.length > 0; $('#btn-edit').hidden = !books.length; if (!books.length) setEditing(false); syncPromo();
   for (const b of books) {
     const el = document.createElement('div'); el.className = 'book'; el.tabIndex = 0; el.setAttribute('role', 'button');
-    const pct = Math.round(((b.progress?.spine || 0) + (b.progress?.frac || 0)) / (b.nSpine || 1) * 100);
     el.innerHTML = `<div class="cover ${b.cover ? '' : 'fallback'}">${b.cover ? '' : `<span class="ft"></span><span class="fa"></span>`}</div>
       <h3></h3><p></p><button class="del" aria-label="Remove book"></button>`;
-    $('h3', el).textContent = b.title; $('p', el).textContent = [b.author, pct ? pct + '%' : ''].filter(Boolean).join(' · ');
+    $('h3', el).textContent = b.title; $('p', el).textContent = bookMeta(b);
     const coverEl = $('.cover', el), plain = () => { coverEl.classList.add('fallback'); coverEl.innerHTML = '<span class="ft"></span><span class="fa"></span>'; $('.ft', coverEl).textContent = b.title; $('.fa', coverEl).textContent = b.author || ''; coverEl.style.setProperty('--cv', coverColor(b.title)); };
     el.dataset.id = b.id;
     if (b.cover) {
@@ -394,70 +393,148 @@ const pager = $('#pager'), stage = $('#stage'), reader = $('#reader');
 let chromeTimer = 0;   // pending auto-hide of the bars; cancelled by any interaction
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ease = 'cubic-bezier(.32,.72,0,1)';
-function flip(from) {   // transform that makes a full-screen layer look like the given rect
-  const r = from.getBoundingClientRect(), W = innerWidth, H = innerHeight;
-  return `translate(${r.left + r.width / 2 - W / 2}px, ${r.top + r.height / 2 - H / 2}px) scale(${r.width / W}, ${r.height / H})`;
+const ease = 'cubic-bezier(.32,.72,0,1)';   // the iOS navigation curve
+const lib = $('#library');
+const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+const libContent = () => [$('#lib-nav'), $('.lib-wrap', lib)];
+let busy = false;   // one transition at a time
+
+// A copy of a cover laid exactly over it, so it can grow out to fill the screen (or shrink back into its slot).
+function heroFrom(cover) {
+  const r = cover.getBoundingClientRect(), el = cover.cloneNode(true);
+  el.classList.add('hero'); el.removeAttribute('tabindex'); el.style.visibility = '';
+  Object.assign(el.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  document.body.appendChild(el);
+  return { el, r };
 }
-// Circular reveal (View Transitions API) from a point: the same gesture as the light/dark switch.
-// Both screens sit on one shared zebra backdrop; the circle reveals only the content that changes.
-const canReveal = () => !!document.startViewTransition && !reduced();
-function revealFrom(x, y) {
-  const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] },
-    { duration: 640, easing: ease, pseudoElement: '::view-transition-new(root)' });
+// transform that makes a rect cover the whole screen (aspect kept, centred)
+function fillScreen(r) {
+  const W = innerWidth, H = innerHeight, s = Math.max(W / r.width, H / r.height);
+  return `translate(${(W - r.width * s) / 2 - r.left}px, ${(H - r.height * s) / 2 - r.top}px) scale(${s})`;
 }
-const centerOf = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+// One glass control becomes another (the library's pill and the book's ⋯, Edit and ✕): a glass blob moves and
+// resizes while the old content fades out and the new one fades in.
+function morph(from, to, ms = 520) {
+  if (!from || !to || reduced()) return Promise.resolve();
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+  if (!a.width || !b.width) return Promise.resolve();
+  const layer = (el) => {
+    const d = document.createElement('div'), cs = getComputedStyle(el);
+    d.innerHTML = el.innerHTML; d.style.font = cs.font; d.style.letterSpacing = cs.letterSpacing;
+    d.querySelectorAll('.hz,input').forEach((n) => n.remove()); d.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    return d;
+  };
+  const g = document.createElement('div'), la = layer(from), lb = layer(to);
+  g.className = 'glass morph'; g.append(la, lb);
+  const box = (r) => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: Math.min(r.width, r.height) / 2 + 'px' });
+  Object.assign(g.style, box(a)); lb.style.opacity = '0';
+  document.body.appendChild(g);
+  from.style.visibility = 'hidden'; to.style.visibility = 'hidden';
+  Glass.kick(ms + 200);
+  la.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.6)' }], { duration: ms * 0.4, easing: 'ease-in', fill: 'forwards' });
+  lb.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)' }], { duration: ms * 0.55, delay: ms * 0.35, easing: 'cubic-bezier(.34,1.3,.64,1)', fill: 'forwards' });
+  return g.animate([box(a), box(b)], { duration: ms, easing: ease, fill: 'forwards' }).finished.catch(() => {})
+    .then(() => { to.style.visibility = ''; g.remove(); });   // `from` stays hidden: its screen is going away
+}
+const fadeIn = (el, delay = 0, ms = 300) => el?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, delay, easing: 'ease-out', fill: 'backwards' });
+const bookMeta = (b) => {
+  const pct = Math.round(((b.progress?.spine || 0) + (b.progress?.frac || 0)) / (b.nSpine || 1) * 100);
+  return [b.author, pct ? pct + '%' : ''].filter(Boolean).join(' · ');
+};
+
+let wantClose = false;   // a back press that arrived mid-transition; honoured as soon as the transition ends
 async function openBook(id, fromEl) {
+  if (busy) return; busy = true;
+  try { await openBookNow(id, fromEl); } finally { busy = false; }
+  if (wantClose) { wantClose = false; closeBook(); }
+}
+async function openBookNow(id, fromEl) {
   const rec = await db.get('books', id); if (!rec) return;
-  // react instantly: the page grows out of the cover right away while the book parses behind it
-  $('#toast').hidden = true; reader.classList.remove('chrome-off'); setMenu(false);
+  $('#toast').hidden = true; setMenu(false); setEditing(false);
   $('#book-title').textContent = rec.title; $('#pos-label').textContent = '';
-  const show = () => { pager.innerHTML = ''; pager.style.transition = 'none'; pager.style.opacity = '0'; reader.style.opacity = ''; reader.hidden = false; applyTheme(); };
-  if (fromEl && canReveal()) {
-    const [cx, cy] = centerOf(fromEl);
-    const vt = document.startViewTransition(() => { show(); $('#library').hidden = true; });
-    vt.ready.then(() => revealFrom(cx, cy)).catch(() => {});
-  } else if (fromEl && !reduced()) { show(); const a = reader.animate([{ transform: flip(fromEl), opacity: .15, borderRadius: '14px' }, { transform: 'none', opacity: 1, borderRadius: '0px' }], { duration: 480, easing: ease }); a.onfinish = () => ($('#library').hidden = true); }
-  else { show(); $('#library').hidden = true; }
+  pager.innerHTML = ''; pager.style.transition = 'none'; pager.style.opacity = '0';
+  // the history entry comes first, so a back press during the opening closes the book instead of leaving the app
+  if (!history.state?.read) history.pushState({ read: 1 }, '', '#read');
+  // the reader appears over the same backdrop, its chrome already in place (no slide-in), then the library's controls morph into it
+  reader.classList.add('no-anim'); reader.classList.remove('chrome-off'); reader.hidden = false; applyTheme();
+  const move = fromEl && !reduced();
+  let hero = null, grow = null, libFade = [];
+  if (move) {
+    hero = heroFrom(fromEl); fromEl.style.visibility = 'hidden';
+    grow = hero.el.animate([{ transform: 'none' }, { transform: fillScreen(hero.r) }], { duration: 560, easing: ease, fill: 'forwards' });
+    libFade = libContent().map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' }));
+    morph($('.pill-group'), $('#btn-menu'));
+    const edit = $('#btn-edit');
+    if (edit.hidden) fadeIn($('#btn-back'), 200); else morph(edit, $('#btn-back'));
+    fadeIn($('.run-title'), 260); fadeIn($('#pos-label'), 260);
+  } else lib.classList.add('away');
+  await frame(); reader.classList.remove('no-anim');
+  if (grow) await grow.finished.catch(() => {});
+  const undo = () => {   // put the library back exactly as it was
+    hero?.el.remove(); if (fromEl) fromEl.style.visibility = ''; libFade.forEach((x) => x.cancel());
+    [$('.pill-group'), $('#btn-edit')].forEach((el) => (el.style.visibility = ''));
+    reader.hidden = true; lib.classList.remove('away'); pager.innerHTML = '';
+    if (history.state?.read) history.back();
+  };
+  // parse once the motion is done, so nothing stutters; the cover fills the screen meanwhile
   try {
     state.epub?.destroy(); state.epub = await Epub.open(rec.data);
+    const lp = readJSON('biblioteca.p.' + rec.id, null); if (lp && typeof lp.spine === 'number') rec.progress = lp;
+    state.rec = rec; rec.opened = Date.now();
+    if (!rec.lang) rec.lang = state.epub.lang || 'en';
+    buildToc(); applyLayout();
+    await loadChapter(rec.progress?.spine || 0, rec.progress?.frac || 0);
   } catch (e) {
-    reader.hidden = true; $('#library').hidden = false; applyTheme(); toast('Could not open book: ' + e.message, 4000); return;
+    undo(); toast('Could not open book: ' + e.message, 4000); return;
   }
-  const lp = readJSON('biblioteca.p.' + rec.id, null); if (lp && typeof lp.spine === 'number') rec.progress = lp;
-  state.rec = rec; rec.opened = Date.now();
-  if (!rec.lang) rec.lang = state.epub.lang || 'en';
-  buildToc(); applyLayout();
-  await loadChapter(rec.progress?.spine || 0, rec.progress?.frac || 0);
-  pager.style.transition = 'opacity .45s ease'; pager.style.opacity = '1';
-  if (!history.state?.read) history.pushState({ read: 1 }, '', '#read');
+  // the library stays as it is, just out of sight; this book moves to the front, ready for the way back
+  lib.classList.add('away'); libFade.forEach((x) => x.cancel());
+  const card = $(`.book[data-id="${id}"]`, lib);
+  if (card && card !== $('#shelf').firstElementChild) $('#shelf').prepend(card);
+  lib.scrollTop = 0;
+  pager.style.transition = 'opacity .35s ease'; pager.style.opacity = '1';
+  if (hero) {
+    await hero.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {});
+    hero.el.remove(); if (fromEl) fromEl.style.visibility = '';
+  }
   setTimeout(offerPack, 1100);
   armHide(2600);
 }
+
 async function closeBook() {
-  await saveProgress(true); closeTr();
-  state.epub?.destroy(); state.epub = null;
-  const id = state.rec?.id;
-  const swap = async () => { pager.innerHTML = ''; $('#library').hidden = false; await renderLibrary(); reader.hidden = true; applyTheme(); };
-  if (canReveal()) {
-    document.documentElement.classList.add('vt-close');   // the book (old view) stays on top and shrinks into the cover
-    const vt = document.startViewTransition(swap);
-    await vt.ready.catch(() => {});
-    const tgt = id && $(`.book[data-id="${id}"] .cover`);
-    const [cx, cy] = tgt ? centerOf(tgt) : [innerWidth / 2, innerHeight / 2];
-    const R = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
-    document.documentElement.animate({ clipPath: [`circle(${R}px at ${cx}px ${cy}px)`, `circle(0px at ${cx}px ${cy}px)`] },
-      { duration: 560, easing: ease, fill: 'forwards', pseudoElement: '::view-transition-old(root)' });
-    await vt.finished.catch(() => {});
-    document.documentElement.classList.remove('vt-close');
-    return;
+  if (reader.hidden) return;
+  if (busy) { wantClose = true; return; }
+  busy = true;
+  try { await closeBookNow(); } finally { busy = false; }
+}
+async function closeBookNow() {
+  clearTimeout(chromeTimer); closeTr(); setMenu(false);
+  await saveProgress(true);
+  const rec = state.rec, card = rec && $(`.book[data-id="${rec.id}"]`, lib);
+  if (card) $('p', card).textContent = bookMeta(rec);
+  [$('.pill-group'), $('#btn-edit')].forEach((el) => (el.style.visibility = ''));
+  lib.classList.remove('away');
+  if (!reduced()) {
+    const tgt = card && $('.cover', card), r = tgt?.getBoundingClientRect();
+    const shown = !reader.classList.contains('chrome-off');
+    libContent().forEach((el) => fadeIn(el, 180, 360));
+    pager.style.transition = 'opacity .2s ease'; pager.style.opacity = '0';
+    [$('.run-title'), $('#pos-label')].forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }));
+    const back = shown ? [morph($('#btn-menu'), $('.pill-group')), $('#btn-edit').hidden ? null : morph($('#btn-back'), $('#btn-edit'))]
+      : [fadeIn($('.pill-group'), 200)?.finished, fadeIn($('#btn-edit'), 200)?.finished];
+    if (!shown) [$('#btn-back'), $('#btn-menu')].forEach((el) => (el.style.visibility = 'hidden'));
+    if (r && r.bottom > 0 && r.top < innerHeight) {
+      const hero = heroFrom(tgt), T = fillScreen(hero.r); tgt.style.visibility = 'hidden';
+      await hero.el.animate([{ transform: T, opacity: 0, easing: 'linear' }, { transform: T, opacity: 1, offset: 0.22, easing: ease }, { transform: 'none', opacity: 1 }],
+        { duration: 680, fill: 'forwards' }).finished.catch(() => {});
+      tgt.style.visibility = ''; hero.el.remove();
+    } else await new Promise((res) => setTimeout(res, 380));
+    await Promise.all(back.map((p) => p?.catch?.(() => {}) ?? p));
   }
-  pager.innerHTML = '';
-  $('#library').hidden = false; await renderLibrary();
-  const tgt = id && $(`.book[data-id="${id}"] .cover`);
-  if (tgt && !reduced()) { const a = reader.animate([{ transform: 'none', opacity: 1, borderRadius: '0px' }, { transform: flip(tgt), opacity: 0, borderRadius: '14px' }], { duration: 440, easing: ease, fill: 'forwards' }); await a.finished.catch(() => {}); a.cancel(); }
-  reader.hidden = true; applyTheme();
+  reader.hidden = true; pager.innerHTML = '';
+  [$('#btn-back'), $('#btn-menu')].forEach((el) => (el.style.visibility = ''));
+  [$('.run-title'), $('#pos-label')].forEach((el) => el.getAnimations().forEach((x) => x.cancel()));
+  state.epub?.destroy(); state.epub = null;
 }
 $('#btn-back').addEventListener('click', () => { if (history.state?.read) history.back(); else closeBook(); });
 
@@ -717,7 +794,11 @@ function closeSheets(now) {
 }
 $('#scrim').addEventListener('click', () => closeSheets());
 $$('[data-close]').forEach((b) => b.addEventListener('click', () => closeSheets()));
-$('#btn-toc').addEventListener('click', () => { openSheet('sheet-toc'); $('#toc-list a.cur')?.scrollIntoView({ block: 'center' }); });
+$('#btn-toc').addEventListener('click', () => {
+  openSheet('sheet-toc');
+  const cur = $('#toc-list a.cur'), body = $('#sheet-toc .sheet-body');   // scroll the list only, never the sheet itself
+  if (cur) body.scrollTop = cur.offsetTop - body.clientHeight / 2 + cur.offsetHeight / 2;
+});
 for (const id of ['btn-packs']) $('#' + id).addEventListener('click', () => { renderPacks(); syncAa(); openSheet('sheet-packs'); });
 
 function syncAa() {
@@ -817,8 +898,8 @@ function haptic() { if (!calm.matches) navigator.vibrate?.(12); }
 
 // Glass controls are windows onto the same zebra the library paints behind them: same size, same place, just brighter.
 // Each control gets the offset of the page-sized zebra relative to itself (--zx/--zy) and its size (--zs).
-(() => {
-  const SEL = '.glass,.text-btn,#btn-back,#btn-menu,#menu';
+const Glass = (() => {
+  const SEL = '.glass,#btn-back,#btn-menu,#menu';
   const img = new Image(); let iw = 640, ih = 1137, until = 0, raf = 0;
   img.onload = () => { iw = img.naturalWidth; ih = img.naturalHeight; kick(); };
   img.src = 'img/stripes.jpg';
@@ -837,4 +918,5 @@ function haptic() { if (!calm.matches) navigator.vibrate?.(12); }
   ['pointerdown', 'click', 'scroll', 'resize', 'transitionrun', 'animationstart', 'orientationchange'].forEach((t) => addEventListener(t, () => kick(), { capture: true, passive: true }));
   new MutationObserver(() => kick()).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class'] });
   kick();
+  return { kick };
 })();

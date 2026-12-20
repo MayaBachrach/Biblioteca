@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="theme-color" content="#050203">
 <title>Biblioteca</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
@@ -33,9 +33,9 @@
       <div id="shelf" class="shelf"></div>
       <div id="empty" class="empty" hidden>
         <div class="empty-ico" data-ico="book"></div>
-        <h2>Your library is empty</h2>
-        <p>Add an <b>.epub</b> book to start reading. Press and hold any word to translate it.</p>
-        <label class="empty-cta" for="file-input">Add a book</label>
+        <h2>No Books</h2>
+        <p>Add an EPUB from your device. While reading, press and hold a word to translate it.</p>
+        <label class="empty-cta" for="file-input">Add Book</label>
       </div>
     </div>
   </section>
@@ -68,12 +68,12 @@
   <div id="scrim" hidden></div>
 
   <aside class="sheet" id="sheet-toc" hidden>
-    <div class="sheet-head"><h3>Contents</h3><button class="done" data-close aria-label="Close"></button></div>
+    <div class="sheet-head"><h3>Contents</h3><button class="done" data-close>Done</button></div>
     <div class="sheet-body"><div class="grp list" id="toc-list"></div></div>
   </aside>
 
   <aside class="sheet" id="sheet-packs" hidden>
-    <div class="sheet-head"><h3>Language packs</h3><button class="done" data-close aria-label="Close"></button></div>
+    <div class="sheet-head"><h3>Language packs</h3><button class="done" data-close>Done</button></div>
     <div class="sheet-body">
       <p class="muted">Download once to translate words offline.</p>
       <div id="pack-list"></div>

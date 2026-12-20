@@ -1,5 +1,5 @@
 // App-shell cache so Biblioteca opens offline. Language packs live in IndexedDB, not here.
-const CACHE = 'biblioteca-v55';
+const CACHE = 'biblioteca-v56';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'vendor/jszip.min.js', 'img/icon.svg', 'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png', 'img/stripes.jpg', 'img/stripes-light.jpg', 'packs/manifest.json'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
