@@ -38,18 +38,25 @@ const db = (() => {
 })();
 
 /* ---------- settings ---------- */
-const DEFAULTS = { theme: 'crimson', font: 'serif', fs: 19, lh: 1.55, mg: 1, layout: 'pages', align: 'justify' };
+const DEFAULTS = { theme: 'auto', font: 'serif', fs: 19, lh: 1.55, mg: 1, layout: 'pages', align: 'justify' };
 const settings = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('biblioteca.settings') || '{}'));
 if ('justify' in settings) { settings.align = settings.justify === false ? 'left' : 'justify'; delete settings.justify; }
+if (!settings.themeV) { settings.theme = 'auto'; settings.themeV = 1; }
 settings.lh = DEFAULTS.lh; settings.mg = DEFAULTS.mg;
 const saveSettings = () => localStorage.setItem('biblioteca.settings', JSON.stringify(settings));
 const FONTS = { serif: 'Georgia,"Iowan Old Style","Times New Roman",serif', sans: 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif', mono: 'ui-monospace,Menlo,Consolas,monospace' };
 const MARGINS = [10, 26, 46, 72];
 
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+const sysTheme = () => (darkMQ.matches ? 'crimson' : 'leopard');
+// The app (library) follows the device; the book itself uses the theme picked in its Appearance menu.
+const activeTheme = () => (!$('#reader').hidden && settings.theme !== 'auto' ? settings.theme : sysTheme());
 function applyTheme() {
-  document.documentElement.dataset.theme = settings.theme;
-  $('meta[name=theme-color]').content = { night: '#000', crimson: '#12030a', paper: '#fff', leopard: '#f7f1e6' }[settings.theme] || '#000';
+  const t = activeTheme();
+  document.documentElement.dataset.theme = t;
+  $('meta[name=theme-color]').content = { night: '#000', crimson: '#12030a', paper: '#fff', leopard: '#f7f1e6' }[t] || '#000';
 }
+darkMQ.addEventListener('change', applyTheme);
 applyTheme();
 
 /* ---------- in-app confirm dialog (native confirm() is blocked in sandboxed frames) ---------- */
@@ -357,7 +364,7 @@ async function openBook(id) {
   } catch (e) { toast('Could not open book: ' + e.message, 4000); return; }
   state.rec = rec; rec.opened = Date.now();
   if (!rec.lang) rec.lang = state.epub.lang || 'en';
-  $('#toast').hidden = true; $('#library').hidden = true; reader.hidden = false; reader.classList.remove('chrome-off');
+  $('#toast').hidden = true; $('#library').hidden = true; reader.hidden = false; applyTheme(); reader.classList.remove('chrome-off');
   $('#book-title').textContent = rec.title;
   buildToc(); applyLayout();
   await loadChapter(rec.progress?.spine || 0, rec.progress?.frac || 0);
@@ -367,7 +374,7 @@ async function openBook(id) {
 async function closeBook() {
   await saveProgress(true); closeTr();
   state.epub?.destroy(); state.epub = null; pager.innerHTML = '';
-  reader.hidden = true; $('#library').hidden = false; renderLibrary();
+  reader.hidden = true; applyTheme(); $('#library').hidden = false; renderLibrary();
 }
 $('#btn-back').addEventListener('click', closeBook);
 
@@ -605,7 +612,7 @@ for (const id of ['btn-packs', 'btn-packs2']) $('#' + id).addEventListener('clic
 
 function syncAa() {
   $('#fs-val').textContent = settings.fs + ' pt'; $$('#aligns button').forEach((b) => b.classList.toggle('on', b.dataset.align === settings.align));
-  $$('#themes button').forEach((b) => b.classList.toggle('on', b.dataset.theme === settings.theme));
+  $$('#themes button').forEach((b) => b.classList.toggle('on', b.dataset.theme === (settings.theme === 'auto' ? sysTheme() : settings.theme)));
   $$('#fonts button').forEach((b) => b.classList.toggle('on', b.dataset.font === settings.font));
   $$('#layouts button').forEach((b) => b.classList.toggle('on', b.dataset.layout === settings.layout));
   const langs = Packs.langs(), opt = (sel, val) => (sel.innerHTML = langs.map((c) => `<option value="${c}">${esc(Packs.name(c))}</option>`).join(''), (sel.value = val));
