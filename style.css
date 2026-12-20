@@ -857,3 +857,17 @@ html.vt-close::view-transition-new(root){z-index:1}
 #menu>button{background:transparent!important}
 #menu .az{font-family:var(--ui)!important}
 #menu .az span{font:500 17px/1 var(--ui);letter-spacing:-.01em}
+#menu .az span{font-weight:400;font-size:17px}
+#menu .az sup{font:400 17px/1 var(--ui);margin:7px 5px 0 0}
+#menu .az span{font-weight:300;font-size:18px}
+#menu .az sup{font:300 18px/1 var(--ui);margin:6px 5px 0 0}
+
+/* ===== glass: translucent body, bright top edge, soft sheen — on every floating control ===== */
+.glass,.text-btn,#btn-back,#btn-menu,#menu{-webkit-backdrop-filter:blur(22px) saturate(200%);backdrop-filter:blur(22px) saturate(200%)}
+:root[data-theme=leopard] .glass,#library[data-lib=leopard] .glass,#library[data-lib=leopard] .text-btn{background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.42))!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.85),inset 0 1.5px 0 rgba(255,255,255,.95),0 8px 24px -10px rgba(40,10,15,.28)!important}
+:root[data-theme=crimson] .glass,#library[data-lib=crimson] .glass,#library[data-lib=crimson] .text-btn{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07))!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22),inset 0 1.5px 0 rgba(255,255,255,.28),0 8px 24px -10px rgba(0,0,0,.6)!important}
+:root[data-theme=leopard] #btn-back,:root[data-theme=leopard] #btn-menu{background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.42))!important}
+:root[data-theme=crimson] #btn-back,:root[data-theme=crimson] #btn-menu{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07))!important}
+:root[data-theme=leopard] #menu{background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.42))!important}
+:root[data-theme=crimson] #menu{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07))!important}
+.nav.scrolled .pill-group{background:none!important;box-shadow:none!important}
