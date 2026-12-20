@@ -586,3 +586,7 @@ body{background:var(--bg)!important;background-image:none!important}
 #reader{will-change:transform,opacity}
 .menu{animation:menuin .3s var(--spring)}
 @keyframes menuin{from{opacity:0;transform:translateY(12px) scale(.94)}}
+
+/* menu sits at the very bottom, in the thumb zone, in place of the menu button */
+.menu{bottom:calc(var(--safe-b) + 8px)}
+#reader:has(.menu:not([hidden])) #btn-menu{opacity:0;pointer-events:none;transform:scale(.8)}
