@@ -23,6 +23,7 @@ const ICONS = {
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
   minus: '<path d="M6 12h12"/>', plus: '<path d="M6 12h12M12 6v12"/>',
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>',
+  book: '<path d="M4 5.5A1.500 1.500 0 0 1 5.500 4H11v15H5.500A1.500 1.500 0 0 0 4 20.500zM20 5.500A1.500 1.500 0 0 0 18.500 4H13v15h5.500a1.500 1.500 0 0 1 1.500 1.500z"/>',
   more: '<g fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></g>',
   plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
   trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
@@ -30,9 +31,8 @@ const ICONS = {
 const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 function paintIcons(root = document) { $$('[data-ico]', root).forEach((e) => { e.innerHTML = ico(e.dataset.ico); }); }
 $('#btn-packs').innerHTML = ico('globe');
-$('#promo').addEventListener('click', () => { renderPacks(); openSheet('sheet-packs'); });
 $('#library').addEventListener('scroll', (e) => $('#lib-nav').classList.toggle('scrolled', e.target.scrollTop > 34), { passive: true });
-const syncPromo = () => { $('#promo').hidden = Packs.installed.size > 0; };
+const syncPromo = () => {};
 
 /* ---------- tiny IndexedDB wrapper ---------- */
 const db = (() => {
@@ -730,7 +730,7 @@ paintIcons();
 history.replaceState(null, '', location.pathname);
 addEventListener('popstate', () => { if (!reader.hidden) closeBook(); });
 (async () => {
-  await Packs.init(); await renderLibrary();
+  await Packs.init(); await renderLibrary(); $('#library').classList.add('ready');
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then((r) => { addEventListener('visibilitychange', () => document.visibilityState === 'visible' && r.update().catch(() => {})); }).catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && reader.hidden) location.reload(); }); }
   navigator.storage?.persist?.();
 })();
