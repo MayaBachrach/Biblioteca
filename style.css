@@ -590,3 +590,11 @@ body{background:var(--bg)!important;background-image:none!important}
 /* menu sits at the very bottom, in the thumb zone, in place of the menu button */
 .menu{bottom:calc(var(--safe-b) + 8px)}
 #reader:has(.menu:not([hidden])) #btn-menu{opacity:0;pointer-events:none;transform:scale(.8)}
+
+/* top rhythm after iOS Calendar: pills start at the safe edge, title follows one 14pt gap below */
+.nav{padding-top:var(--safe-t);min-height:calc(var(--safe-t) + 58px)}
+.text-btn{top:var(--safe-t)}
+.lib-wrap{padding-top:0}
+.large-title{margin-top:0}
+#btn-back{top:var(--safe-t)}
+.run-title{top:calc(var(--safe-t) + 11px)}
