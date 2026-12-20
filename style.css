@@ -820,3 +820,24 @@ button:disabled .hz{pointer-events:none}
 #fs-cycle:active{background:rgba(128,128,128,.25)!important}
 
 #library[data-lib=leopard],#library[data-lib=paper]{--ctl-fg:var(--accent)}
+
+/* contents / packs sheets: a real rise, rows settle in after it */
+.sheet{animation:sheetup .55s cubic-bezier(.32,.72,0,1) both}
+@keyframes sheetup{from{transform:translate(-50%,100%)}to{transform:translate(-50%,0)}}
+.sheet.out{animation:slideout .3s cubic-bezier(.5,0,.9,.4) forwards}
+#scrim{animation:fade .35s ease both}
+#scrim.out{animation:fadeout .3s ease forwards}
+.sheet:not(.out) #toc-list a,.sheet:not(.out) #pack-list>*{animation:rowin .5s cubic-bezier(.32,.72,0,1) backwards}
+@keyframes rowin{from{opacity:0;transform:translateY(14px)}}
+.sheet #toc-list a:nth-child(1),.sheet #pack-list>:nth-child(1){animation-delay:148ms}
+.sheet #toc-list a:nth-child(2),.sheet #pack-list>:nth-child(2){animation-delay:176ms}
+.sheet #toc-list a:nth-child(3),.sheet #pack-list>:nth-child(3){animation-delay:204ms}
+.sheet #toc-list a:nth-child(4),.sheet #pack-list>:nth-child(4){animation-delay:232ms}
+.sheet #toc-list a:nth-child(5),.sheet #pack-list>:nth-child(5){animation-delay:260ms}
+.sheet #toc-list a:nth-child(6),.sheet #pack-list>:nth-child(6){animation-delay:288ms}
+.sheet #toc-list a:nth-child(7),.sheet #pack-list>:nth-child(7){animation-delay:316ms}
+.sheet #toc-list a:nth-child(8),.sheet #pack-list>:nth-child(8){animation-delay:344ms}
+.sheet #toc-list a:nth-child(9),.sheet #pack-list>:nth-child(9){animation-delay:372ms}
+.sheet #toc-list a:nth-child(10),.sheet #pack-list>:nth-child(10){animation-delay:400ms}
+.sheet #toc-list a:nth-child(11),.sheet #pack-list>:nth-child(11){animation-delay:428ms}
+.sheet #toc-list a:nth-child(12),.sheet #pack-list>:nth-child(12){animation-delay:456ms}

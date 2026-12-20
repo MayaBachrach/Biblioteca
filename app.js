@@ -402,14 +402,26 @@ function flip(from) {   // transform that makes a full-screen layer look like th
   const r = from.getBoundingClientRect(), W = innerWidth, H = innerHeight;
   return `translate(${r.left + r.width / 2 - W / 2}px, ${r.top + r.height / 2 - H / 2}px) scale(${r.width / W}, ${r.height / H})`;
 }
+// Circular reveal (View Transitions API) from a point: the same gesture as the light/dark switch.
+const canReveal = () => !!document.startViewTransition && !reduced();
+function revealFrom(x, y) {
+  const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] },
+    { duration: 640, easing: ease, pseudoElement: '::view-transition-new(root)' });
+}
+const centerOf = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 async function openBook(id, fromEl) {
   const rec = await db.get('books', id); if (!rec) return;
   // react instantly: the page grows out of the cover right away while the book parses behind it
   $('#toast').hidden = true; reader.classList.remove('chrome-off'); setMenu(false);
   $('#book-title').textContent = rec.title; $('#pos-label').textContent = '';
-  pager.innerHTML = ''; reader.style.opacity = ''; reader.hidden = false; applyTheme();
-  if (fromEl && !reduced()) { const a = reader.animate([{ transform: flip(fromEl), opacity: .15, borderRadius: '14px' }, { transform: 'none', opacity: 1, borderRadius: '0px' }], { duration: 480, easing: ease }); a.onfinish = () => ($('#library').hidden = true); }
-  else $('#library').hidden = true;
+  const show = () => { pager.innerHTML = ''; reader.style.opacity = ''; reader.hidden = false; applyTheme(); };
+  if (fromEl && canReveal()) {
+    const [cx, cy] = centerOf(fromEl);
+    const vt = document.startViewTransition(() => { show(); $('#library').hidden = true; });
+    vt.ready.then(() => revealFrom(cx, cy)).catch(() => {});
+  } else if (fromEl && !reduced()) { show(); const a = reader.animate([{ transform: flip(fromEl), opacity: .15, borderRadius: '14px' }, { transform: 'none', opacity: 1, borderRadius: '0px' }], { duration: 480, easing: ease }); a.onfinish = () => ($('#library').hidden = true); }
+  else { show(); $('#library').hidden = true; }
   try {
     state.epub?.destroy(); state.epub = await Epub.open(rec.data);
   } catch (e) {
@@ -426,8 +438,19 @@ async function openBook(id, fromEl) {
 }
 async function closeBook() {
   await saveProgress(true); closeTr();
-  state.epub?.destroy(); state.epub = null; pager.innerHTML = '';
+  state.epub?.destroy(); state.epub = null;
   const id = state.rec?.id;
+  const swap = async () => { pager.innerHTML = ''; $('#library').hidden = false; await renderLibrary(); reader.hidden = true; applyTheme(); };
+  if (canReveal()) {
+    const vt = document.startViewTransition(swap);
+    await vt.ready.catch(() => {});
+    const tgt = id && $(`.book[data-id="${id}"] .cover`);
+    const [cx, cy] = tgt ? centerOf(tgt) : [innerWidth / 2, innerHeight / 2];
+    revealFrom(cx, cy);
+    await vt.finished.catch(() => {});
+    return;
+  }
+  pager.innerHTML = '';
   $('#library').hidden = false; await renderLibrary();
   const tgt = id && $(`.book[data-id="${id}"] .cover`);
   if (tgt && !reduced()) { const a = reader.animate([{ transform: 'none', opacity: 1, borderRadius: '0px' }, { transform: flip(tgt), opacity: 0, borderRadius: '14px' }], { duration: 440, easing: ease, fill: 'forwards' }); await a.finished.catch(() => {}); a.cancel(); }
