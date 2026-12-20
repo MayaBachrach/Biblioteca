@@ -66,8 +66,8 @@ const saveSettings = () => localStorage.setItem('biblioteca.settings', JSON.stri
 const FONTS = { serif: 'Georgia,"Iowan Old Style","Times New Roman",serif', sans: 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif', mono: 'ui-monospace,Menlo,Consolas,monospace' };
 const MARGINS = [10, 26, 46, 72];
 
-// The library is always dark;  the book itself uses the theme picked in its Appearance menu.
-const activeTheme = () => (!$('#reader').hidden && settings.theme !== 'auto' ? settings.theme : 'crimson');
+// Dark only:  the book itself uses the theme picked in its Appearance menu.
+const activeTheme = () => 'crimson';
 function applyTheme() {
   const t = activeTheme();
   document.documentElement.dataset.theme = t;
@@ -400,7 +400,8 @@ function flip(from) {   // transform that makes a full-screen layer look like th
   return `translate(${r.left + r.width / 2 - W / 2}px, ${r.top + r.height / 2 - H / 2}px) scale(${r.width / W}, ${r.height / H})`;
 }
 // Circular reveal (View Transitions API) from a point: the same gesture as the light/dark switch.
-const canReveal = () => !!document.startViewTransition && !reduced();
+// Both screens share the same zebra backdrop, so a circular reveal would be invisible: the book grows out of its cover instead.
+const canReveal = () => false;
 function revealFrom(x, y) {
   const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
   document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] },
@@ -412,7 +413,7 @@ async function openBook(id, fromEl) {
   // react instantly: the page grows out of the cover right away while the book parses behind it
   $('#toast').hidden = true; reader.classList.remove('chrome-off'); setMenu(false);
   $('#book-title').textContent = rec.title; $('#pos-label').textContent = '';
-  const show = () => { pager.innerHTML = ''; reader.style.opacity = ''; reader.hidden = false; applyTheme(); };
+  const show = () => { pager.innerHTML = ''; pager.style.transition = 'none'; pager.style.opacity = '0'; reader.style.opacity = ''; reader.hidden = false; applyTheme(); };
   if (fromEl && canReveal()) {
     const [cx, cy] = centerOf(fromEl);
     const vt = document.startViewTransition(() => { show(); $('#library').hidden = true; });
@@ -429,6 +430,7 @@ async function openBook(id, fromEl) {
   if (!rec.lang) rec.lang = state.epub.lang || 'en';
   buildToc(); applyLayout();
   await loadChapter(rec.progress?.spine || 0, rec.progress?.frac || 0);
+  pager.style.transition = 'opacity .45s ease'; pager.style.opacity = '1';
   if (!history.state?.read) history.pushState({ read: 1 }, '', '#read');
   setTimeout(offerPack, 1100);
   armHide(2600);
@@ -720,21 +722,10 @@ for (const id of ['btn-packs']) $('#' + id).addEventListener('click', () => { re
 
 function syncAa() {
   $('#fs-minus').disabled = settings.fs <= 13; $('#fs-plus').disabled = settings.fs >= 34;
-  { const t = $('#theme-toggle'); t.dataset.ico = activeTheme() === 'crimson' ? 'sun' : 'moon'; paintIcons(t.parentNode); }
 }
 const upd = (k, v, relay = true) => { settings[k] = v; saveSettings(); if (relay && state.epub) relayout(); syncAa(); };
 $('#fs-minus').addEventListener('click', () => upd('fs', Math.max(13, settings.fs - 1)));
 $('#fs-plus').addEventListener('click', () => upd('fs', Math.min(34, settings.fs + 1)));
-$('#theme-toggle').addEventListener('click', (e) => {
-  const swap = () => { upd('theme', activeTheme() === 'crimson' ? 'leopard' : 'crimson', false); applyTheme(); syncAa(); };
-  if (!document.startViewTransition || reduced()) { document.documentElement.classList.add('theming'); swap(); setTimeout(() => document.documentElement.classList.remove('theming'), 400); return; }
-  const r = e.currentTarget.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-  const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  const vt = document.startViewTransition(swap);
-  vt.ready.then(() => document.documentElement.animate(
-    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] },
-    { duration: 620, easing: 'cubic-bezier(.32,.72,0,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
-});
 
 function renderPacks() {
   const box = $('#pack-list'); box.innerHTML = '';
@@ -816,7 +807,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function haptic() { if (!calm.matches) navigator.vibrate?.(12); }
 // Newer iOS only ticks when the finger itself lands on the switch (a scripted click() is ignored), so each
 // control gets an invisible label+switch laid over it: the touch toggles the native switch, then bubbles to the button.
-['theme-toggle', 'fs-minus', 'fs-plus', 'btn-menu', 'btn-toc'].forEach((id) => {
+['fs-minus', 'fs-plus', 'btn-menu', 'btn-toc'].forEach((id) => {
   const b = document.getElementById(id); if (!b) return;
   const l = document.createElement('label'); l.className = 'hz'; l.setAttribute('aria-hidden', 'true');
   const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; i.addEventListener('click', (e) => e.stopPropagation());
@@ -834,12 +825,9 @@ function haptic() { if (!calm.matches) navigator.vibrate?.(12); }
   function paint() {
     const W = innerWidth, H = innerHeight, k = Math.max(W / iw, H / ih), sw = iw * k, sh = ih * k;
     const ox = (W - sw) / 2, oy = (H - sh) / 2;
-    // In the book there is no zebra behind the controls, so every control looks at the same patch of zebra the library's
-    // top-right pill sits on: all glass is equally bright, inside and outside the book.
-    const inBook = !document.getElementById('reader').hidden, refL = W - 16 - 98, refT = 8;
     document.querySelectorAll(SEL).forEach((el) => {
       const r = el.getBoundingClientRect(); if (!r.width) return;
-      const L = inBook ? refL : r.left, T = inBook ? refT : r.top;
+      const L = r.left, T = r.top;
       el.style.setProperty('--zs', `${sw}px ${sh}px`);
       el.style.setProperty('--zx', `${ox - L}px`); el.style.setProperty('--zy', `${oy - T}px`);
     });

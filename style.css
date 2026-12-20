@@ -895,3 +895,6 @@ html.vt-close::view-transition-new(root){z-index:1}
 #library[data-lib=leopard]{background-color:#f4f4f7!important;background-image:linear-gradient(rgba(255,255,255,.86),rgba(255,255,255,.86)),url(img/stripes-light.jpg)!important;background-size:cover!important;background-position:center!important;--ctl-fg:#111}
 :root[data-theme=leopard]{--ctl-fg:#111}
 :root[data-theme=crimson]{--ctl-fg:#fff}
+
+/* dark only: the same zebra backdrop behind the library and the book, a touch darker than before */
+#library,#reader{background-color:#050203!important;background-image:linear-gradient(rgba(5,1,2,.8),rgba(5,1,2,.8)),url(img/stripes.jpg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
