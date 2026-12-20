@@ -1,0 +1,657 @@
+'use strict';
+/* Biblioteca — EPUB reader with tap-to-translate and offline language packs. No build step. */
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* ---------- icons ---------- */
+const ICONS = {
+  back: '<path d="M15 5l-7 7 7 7"/>', list: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  aa: '<path d="M3 19l5-13 5 13M5 14h6"/><path d="M14 19l3.2-8 3.3 8M15.2 16h4.6"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+};
+const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+function paintIcons(root = document) { $$('[data-ico]', root).forEach((e) => { e.innerHTML = ico(e.dataset.ico); }); }
+$('#btn-packs').innerHTML = ico('globe');
+$('#promo').addEventListener('click', () => { renderPacks(); openSheet('sheet-packs'); });
+$('#library').addEventListener('scroll', (e) => $('#lib-nav').classList.toggle('scrolled', e.target.scrollTop > 34), { passive: true });
+const syncPromo = () => { $('#promo').hidden = Packs.installed.size > 0; };
+
+/* ---------- tiny IndexedDB wrapper ---------- */
+const db = (() => {
+  let p;
+  const open = () => (p ||= new Promise((res, rej) => {
+    const r = indexedDB.open('biblioteca', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('books', { keyPath: 'id' }); r.result.createObjectStore('packs', { keyPath: 'id' }); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = async (store, mode, fn) => {
+    const d = await open();
+    return new Promise((res, rej) => { const t = d.transaction(store, mode); const out = fn(t.objectStore(store)); t.oncomplete = () => res(out.result); t.onerror = () => rej(t.error); });
+  };
+  return {
+    get: (s, k) => tx(s, 'readonly', (o) => o.get(k)), all: (s) => tx(s, 'readonly', (o) => o.getAll()),
+    put: (s, v) => tx(s, 'readwrite', (o) => o.put(v)), del: (s, k) => tx(s, 'readwrite', (o) => o.delete(k)),
+  };
+})();
+
+/* ---------- settings ---------- */
+const DEFAULTS = { theme: 'crimson', font: 'serif', fs: 21, lh: 1.6, mg: 1, layout: 'pages', justify: true };
+const settings = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('biblioteca.settings') || '{}'));
+const saveSettings = () => localStorage.setItem('biblioteca.settings', JSON.stringify(settings));
+const FONTS = { serif: 'Georgia,"Iowan Old Style","Times New Roman",serif', sans: 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif', mono: 'ui-monospace,Menlo,Consolas,monospace' };
+const MARGINS = [10, 26, 46, 72];
+
+function applyTheme() {
+  document.documentElement.dataset.theme = settings.theme;
+  $('meta[name=theme-color]').content = { night: '#000', crimson: '#12030a', paper: '#fff', leopard: '#f7f1e6' }[settings.theme] || '#000';
+}
+applyTheme();
+
+/* ---------- in-app confirm dialog (native confirm() is blocked in sandboxed frames) ---------- */
+function ask(title, msg, okLabel = 'OK') {
+  return new Promise((res) => {
+    const d = $('#dlg'); $('#dlg-title').textContent = title; $('#dlg-msg').textContent = msg; $('#dlg-ok').textContent = okLabel; d.hidden = false;
+    const done = (v) => { d.hidden = true; $('#dlg-ok').onclick = $('#dlg-cancel').onclick = d.onclick = null; res(v); };
+    $('#dlg-ok').onclick = () => done(true); $('#dlg-cancel').onclick = () => done(false);
+    d.onclick = (e) => { if (e.target === d) done(false); };
+  });
+}
+
+/* ---------- toast ---------- */
+let toastT;
+function toast(msg, ms = 2400) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), ms);
+}
+
+/* =====================================================================
+   EPUB parsing
+   ===================================================================== */
+const dirname = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '');
+function resolvePath(base, rel) {
+  if (/^[a-z]+:/i.test(rel)) return null;
+  const u = new URL(rel, 'http://x/' + base);
+  try { return decodeURIComponent(u.pathname.slice(1)); } catch { return u.pathname.slice(1); }
+}
+const byName = (doc, name) => [...doc.getElementsByTagNameNS('*', name)];
+const textOf = (doc, name) => (byName(doc, name)[0]?.textContent || '').trim();
+
+class Epub {
+  constructor(zip) { this.zip = zip; this.blobUrls = new Map(); }
+  static async open(buffer) {
+    const zip = await JSZip.loadAsync(buffer);
+    const e = new Epub(zip);
+    const container = await e.readXml('META-INF/container.xml');
+    const root = byName(container, 'rootfile')[0]?.getAttribute('full-path');
+    if (!root) throw new Error('Not a valid EPUB (no package file)');
+    e.opfPath = root; e.base = dirname(root);
+    const opf = await e.readXml(root);
+    e.title = textOf(opf, 'title') || 'Untitled';
+    e.author = byName(opf, 'creator').map((c) => c.textContent.trim()).filter(Boolean).join(', ');
+    e.lang = (textOf(opf, 'language') || '').toLowerCase().split(/[-_]/)[0];
+    e.manifest = {};
+    byName(opf, 'item').forEach((i) => { e.manifest[i.getAttribute('id')] = { href: i.getAttribute('href'), type: i.getAttribute('media-type'), props: i.getAttribute('properties') || '' }; });
+    e.spine = byName(opf, 'itemref').map((r) => e.manifest[r.getAttribute('idref')]).filter(Boolean).map((m) => resolvePath(e.base, m.href));
+    if (!e.spine.length) throw new Error('This EPUB has no readable chapters');
+    // cover
+    let cov = Object.values(e.manifest).find((m) => m.props.split(/\s+/).includes('cover-image'));
+    if (!cov) {
+      const meta = byName(opf, 'meta').find((m) => m.getAttribute('name') === 'cover');
+      if (meta) cov = e.manifest[meta.getAttribute('content')];
+    }
+    e.coverPath = cov ? resolvePath(e.base, cov.href) : null;
+    // toc
+    const nav = Object.values(e.manifest).find((m) => m.props.split(/\s+/).includes('nav'));
+    const ncx = Object.values(e.manifest).find((m) => m.type === 'application/x-dtbncx+xml');
+    e.toc = [];
+    try {
+      if (nav) e.toc = await e.parseNav(resolvePath(e.base, nav.href));
+      if (!e.toc.length && ncx) e.toc = await e.parseNcx(resolvePath(e.base, ncx.href));
+    } catch (err) { console.warn('toc', err); }
+    if (!e.toc.length) e.toc = e.spine.map((p, i) => ({ label: 'Section ' + (i + 1), spine: i, frag: '', depth: 0 }));
+    return e;
+  }
+  async readText(path) {
+    const f = this.zip.file(path) || this.zip.file(decodeURI(path)) || this.zip.file(path.replace(/%20/g, ' '));
+    if (!f) throw new Error('Missing file ' + path);
+    return f.async('string');
+  }
+  async readXml(path) {
+    const txt = (await this.readText(path)).replace(/^\uFEFF/, '');
+    return new DOMParser().parseFromString(txt, 'application/xml');
+  }
+  spineIndex(path) { return this.spine.indexOf(path); }
+  tocEntry(href, from, label, depth) {
+    const [p, frag = ''] = href.split('#');
+    const full = p ? resolvePath(dirname(from), p) : from;
+    const i = this.spineIndex(full);
+    return i < 0 ? null : { label: label.replace(/\s+/g, ' ').trim() || 'Untitled', spine: i, frag: decodeURIComponent(frag), depth };
+  }
+  async parseNav(path) {
+    const doc = new DOMParser().parseFromString(await this.readText(path), 'text/html');
+    const nav = [...doc.querySelectorAll('nav')].find((n) => (n.getAttribute('epub:type') || n.getAttribute('type') || '').includes('toc')) || doc.querySelector('nav');
+    const out = [];
+    const walk = (ol, depth) => {
+      for (const li of ol.children) {
+        const a = li.querySelector(':scope > a, :scope > span');
+        if (a && a.getAttribute('href')) { const t = this.tocEntry(a.getAttribute('href'), path, a.textContent, depth); if (t) out.push(t); }
+        const sub = li.querySelector(':scope > ol'); if (sub) walk(sub, depth + 1);
+      }
+    };
+    const ol = nav?.querySelector('ol'); if (ol) walk(ol, 0);
+    return out;
+  }
+  async parseNcx(path) {
+    const doc = await this.readXml(path); const out = [];
+    const walk = (parent, depth) => {
+      for (const np of [...parent.children].filter((c) => c.localName === 'navPoint')) {
+        const label = np.getElementsByTagNameNS('*', 'text')[0]?.textContent || '';
+        const src = np.getElementsByTagNameNS('*', 'content')[0]?.getAttribute('src');
+        if (src) { const t = this.tocEntry(src, path, label, depth); if (t) out.push(t); }
+        walk(np, depth + 1);
+      }
+    };
+    const map = byName(doc, 'navMap')[0]; if (map) walk(map, 0);
+    return out;
+  }
+  async blobUrl(path) {
+    if (this.blobUrls.has(path)) return this.blobUrls.get(path);
+    const f = this.zip.file(path) || this.zip.file(decodeURI(path));
+    if (!f) return null;
+    const ext = path.split('.').pop().toLowerCase();
+    const type = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', svg: 'image/svg+xml', webp: 'image/webp' }[ext] || 'application/octet-stream';
+    const url = URL.createObjectURL(new Blob([await f.async('arraybuffer')], { type }));
+    this.blobUrls.set(path, url); return url;
+  }
+  async coverBlob() {
+    if (!this.coverPath) {   // no declared cover: use the first image on the first page (common in Calibre-made books)
+      try {
+        const html = await this.readText(this.spine[0]);
+        const m = html.match(/<img[^>]+src=["']([^"']+)["']/i) || html.match(/<image[^>]+href=["']([^"']+)["']/i);
+        const p = m && resolvePath(dirname(this.spine[0]), m[1]);
+        if (p && this.zip.file(p)) this.coverPath = p;
+      } catch {}
+      if (!this.coverPath) return null;
+    }
+    const f = this.zip.file(this.coverPath); if (!f) return null;
+    const ext = this.coverPath.split('.').pop().toLowerCase();
+    return new Blob([await f.async('arraybuffer')], { type: ext === 'png' ? 'image/png' : ext === 'svg' ? 'image/svg+xml' : 'image/jpeg' });
+  }
+  /** Returns a DocumentFragment of sanitised chapter content. */
+  async chapter(index) {
+    const path = this.spine[index];
+    const txt = (await this.readText(path)).replace(/^\uFEFF/, '');
+    let doc = new DOMParser().parseFromString(txt, 'application/xhtml+xml');
+    if (doc.querySelector('parsererror') || !doc.body) doc = new DOMParser().parseFromString(txt, 'text/html');
+    const body = doc.body || doc.documentElement;
+    const frag = document.createDocumentFragment();
+    const wrap = document.createElement('div'); wrap.className = 'chapter'; wrap.dataset.spine = index;
+    // Clean the parsed (inert) document first so nothing loads from the wrong path
+    const root = body, mk = (t) => root.ownerDocument.createElement(t);
+    root.querySelectorAll('script,style,link,meta,iframe,object,embed,form,audio,video,title').forEach((n) => n.remove());
+    root.querySelectorAll('*').forEach((el) => {
+      for (const a of [...el.attributes]) { const n = a.name.toLowerCase(); if (n.startsWith('on') || n === 'style' || n === 'srcset') el.removeAttribute(a.name); }
+    });
+    for (const img of root.querySelectorAll('img')) {
+      const p = resolvePath(dirname(path), img.getAttribute('src') || '');
+      const url = p && (await this.blobUrl(p)); if (url) img.setAttribute('src', url); else img.remove();
+    }
+    for (const svg of [...root.querySelectorAll('svg')]) {
+      const im = svg.querySelector('image'); const href = im && (im.getAttribute('xlink:href') || im.getAttribute('href'));
+      if (!href) { svg.removeAttribute('width'); svg.removeAttribute('height'); continue; }
+      const p = resolvePath(dirname(path), href); const url = p && (await this.blobUrl(p));
+      if (url) { const ni = mk('img'); ni.setAttribute('src', url); svg.replaceWith(ni); } else svg.remove();
+    }
+    root.querySelectorAll('a[href]').forEach((a) => {
+      const h = a.getAttribute('href');
+      if (h.startsWith('#')) { a.dataset.frag = decodeURIComponent(h.slice(1)); a.dataset.spine = index; }
+      else if (!/^[a-z][a-z0-9+.-]*:/i.test(h)) {
+        const t = this.tocEntry(h, path, '', 0); if (t) { a.dataset.spine = t.spine; a.dataset.frag = t.frag; }
+      }
+      a.removeAttribute('href'); a.setAttribute('role', 'link');
+    });
+    for (const n of [...root.childNodes]) wrap.appendChild(document.importNode(n, true));
+    frag.appendChild(wrap); return frag;
+  }
+  destroy() { this.blobUrls.forEach((u) => URL.revokeObjectURL(u)); this.blobUrls.clear(); }
+}
+
+/* =====================================================================
+   Translation engine — offline language packs
+   ===================================================================== */
+const Packs = {
+  manifest: null, loaded: new Map(), installed: new Set(),
+  async init() {
+    for (const r of await db.all('packs')) this.installed.add(r.id);
+    try {
+      const res = await fetch('packs/manifest.json', { cache: 'no-cache' });
+      if (!res.ok) throw 0;
+      this.manifest = await res.json(); localStorage.setItem('biblioteca.manifest', JSON.stringify(this.manifest));
+    } catch { try { this.manifest = JSON.parse(localStorage.getItem('biblioteca.manifest')); } catch {} }
+    this.manifest ||= { packs: [], langs: {} };
+  },
+  name(code) { return this.manifest?.langs?.[code]?.[0] || { en: 'English', he: 'Hebrew' }[code] || code; },
+  native(code) { return this.manifest?.langs?.[code]?.[1] || { en: 'English', he: 'עברית' }[code] || code; },
+  langs() { const s = new Set(['en']); (this.manifest?.packs || []).forEach((p) => { s.add(p.from); s.add(p.to); }); this.installed.forEach((id) => id.split('-').forEach((c) => s.add(c))); return [...s]; },
+  async download(id, onProgress) {
+    const info = this.manifest.packs.find((p) => p.id === id); if (!info) throw new Error('Unknown pack');
+    const res = await fetch(`packs/${id}.json`); if (!res.ok) throw new Error('Download failed (' + res.status + ')');
+    const total = info.bytes; const reader = res.body.getReader(); const chunks = []; let got = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; onProgress?.(Math.min(1, got / total)); }
+    const buf = await new Blob(chunks).arrayBuffer();
+    await this.parse(buf); // validate before saving
+    await db.put('packs', { id, data: buf, saved: Date.now() });
+    this.installed.add(id); this.loaded.delete(id);
+  },
+  async parse(buf) {
+    const u8 = new Uint8Array(buf);
+    const stream = u8[0] === 0x1f && u8[1] === 0x8b ? new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip')) : new Blob([buf]).stream();
+    return JSON.parse(await new Response(stream).text());
+  },
+  async remove(id) { await db.del('packs', id); this.installed.delete(id); this.loaded.delete(id); },
+  async load(id) {
+    if (this.loaded.has(id)) return this.loaded.get(id);
+    const rec = await db.get('packs', id); if (!rec) return null;
+    const pack = await this.parse(rec.data); this.loaded.set(id, pack); return pack;
+  },
+};
+
+const NIQQUD = /[\u0591-\u05C7]/g;
+const HE_PREFIX = new Set([...'והבכלמש']);
+const stripPunct = (w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+
+function candidates(word, lang) {
+  const out = []; const add = (w) => { if (w && !out.includes(w)) out.push(w); };
+  let w = stripPunct(word.replace(/[’‘]/g, "'"));
+  if (lang === 'he') {
+    const base = w.replace(NIQQUD, '').replace(/[\u05F3']/g, '');
+    add(w); add(base);
+    for (let n = 1; n <= 3; n++) {      // strip clitic prefixes: ו ה ב כ ל מ ש
+      const pre = [...base.slice(0, n)]; if (pre.length < n || !pre.every((c) => HE_PREFIX.has(c)) || base.length - n < 2) break;
+      add(base.slice(n));
+    }
+    return out;
+  }
+  add(w); const lw = w.toLowerCase(); add(lw);
+  if (lang === 'en') {
+    const s = lw.replace(/'s$|s'$/, ''); add(s);
+    const rules = [[/ies$/, 'y'], [/ied$/, 'y'], [/ves$/, 'f'], [/ves$/, 'fe'], [/(ss|x|ch|sh|z)es$/, '$1'], [/s$/, ''], [/ied$/, 'y'], [/ed$/, ''], [/ed$/, 'e'], [/d$/, ''],
+      [/(.)\1ing$/, '$1'], [/ing$/, ''], [/ing$/, 'e'], [/(.)\1ed$/, '$1'], [/ly$/, ''], [/ily$/, 'y'], [/(.)\1er$/, '$1'], [/ier$/, 'y'], [/er$/, ''], [/er$/, 'e'], [/(.)\1est$/, '$1'], [/iest$/, 'y'], [/est$/, ''], [/est$/, 'e'], [/n't$/, ''], [/'ll$|'re$|'ve$|'d$|'m$/, '']];
+    for (const [re, rep] of rules) if (re.test(s)) add(s.replace(re, rep));
+  }
+  return out;
+}
+
+async function lookup(word, from, to) {
+  const id = `${from}-${to}`;
+  if (!Packs.installed.has(id)) return { status: 'nopack', id };
+  const pack = await Packs.load(id); if (!pack) return { status: 'nopack', id };
+  for (const c of candidates(word, from)) {
+    const i = pack.idx[c]; if (i !== undefined) return { status: 'ok', id, key: c, entry: pack.defs[i] };
+  }
+  return { status: 'miss', id };
+}
+
+/* =====================================================================
+   Library
+   ===================================================================== */
+const state = { book: null, rec: null, epub: null, spine: 0, page: 0, pages: 1, step: 1, gap: 48, dir: 'ltr', pending: null, tapped: null };
+
+const COVER_COLORS = ['#9b1c23', '#7a1220', '#b23a2e', '#5a1a24', '#2f3a4a', '#3d4a3a', '#6b3a2a', '#1f1f23'];
+function coverColor(t) { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COVER_COLORS[h % COVER_COLORS.length]; }
+
+async function renderLibrary() {
+  const books = (await db.all('books')).sort((a, b) => (b.opened || b.added) - (a.opened || a.added));
+  const shelf = $('#shelf'); shelf.innerHTML = '';
+  $('#empty').hidden = books.length > 0; syncPromo();
+  for (const b of books) {
+    const el = document.createElement('div'); el.className = 'book'; el.tabIndex = 0;
+    const pct = Math.round(((b.progress?.spine || 0) + (b.progress?.frac || 0)) / (b.nSpine || 1) * 100);
+    el.innerHTML = `<div class="cover ${b.cover ? '' : 'fallback'}">${b.cover ? '' : `<span class="ft"></span><span class="fa"></span>`}</div>
+      <h3></h3><p></p><button class="del" aria-label="Remove book">${ico('trash')}</button>`;
+    $('h3', el).textContent = b.title; $('p', el).textContent = (pct ? pct + '% · ' : '') + (b.lang || '').toUpperCase() + (b.author ? ' · ' + b.author : '');
+    if (b.cover) { const im = new Image(); im.alt = ''; im.src = URL.createObjectURL(b.cover); $('.cover', el).prepend(im); }
+    else { $('.ft', el).textContent = b.title; $('.fa', el).textContent = b.author || ''; $('.cover', el).style.setProperty('--cv', coverColor(b.title)); }
+    el.addEventListener('click', (ev) => { if (ev.target.closest('.del')) return; openBook(b.id); });
+    el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openBook(b.id); });
+    $('.del', el).addEventListener('click', async () => { if (await ask('Remove book?', `“${b.title}” will be removed from this device. Your reading position is lost; the original file isn’t touched.`, 'Remove')) { await db.del('books', b.id); renderLibrary(); toast('Book removed'); } });
+    shelf.appendChild(el);
+  }
+}
+
+async function addBookBuffer(buf, name = '') {
+  const epub = await Epub.open(buf);
+  const cover = await epub.coverBlob().catch(() => null);
+  const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  await db.put('books', { id, title: epub.title || name, author: epub.author, lang: epub.lang, cover, data: buf, added: Date.now(), nSpine: epub.spine.length, progress: { spine: 0, frac: 0 } });
+  epub.destroy(); return id;
+}
+async function addFiles(files) {
+  let n = 0;
+  for (const f of files) {
+    try { await addBookBuffer(await f.arrayBuffer(), f.name); n++; } catch (e) { console.error(e); toast(`Couldn’t open ${f.name}: ${e.message}`, 4000); }
+  }
+  if (n) { toast(n === 1 ? 'Book added' : `${n} books added`); renderLibrary(); }
+}
+$('#file-input').addEventListener('change', (e) => { addFiles([...e.target.files]); e.target.value = ''; });
+let dragDepth = 0;
+addEventListener('dragenter', (e) => { if (e.dataTransfer?.types?.includes('Files')) { dragDepth++; $('#drop').hidden = false; } });
+addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#drop').hidden = true; } });
+addEventListener('dragover', (e) => e.preventDefault());
+addEventListener('drop', (e) => { e.preventDefault(); dragDepth = 0; $('#drop').hidden = true; addFiles([...(e.dataTransfer?.files || [])].filter((f) => /\.epub$/i.test(f.name))); });
+
+/* =====================================================================
+   Reader
+   ===================================================================== */
+const pager = $('#pager'), stage = $('#stage'), reader = $('#reader');
+
+async function openBook(id) {
+  const rec = await db.get('books', id); if (!rec) return;
+  try {
+    state.epub?.destroy(); state.epub = await Epub.open(rec.data);
+  } catch (e) { toast('Could not open book: ' + e.message, 4000); return; }
+  state.rec = rec; rec.opened = Date.now();
+  if (!rec.lang) rec.lang = state.epub.lang || 'en';
+  $('#toast').hidden = true; $('#library').hidden = true; reader.hidden = false; reader.classList.remove('chrome-off');
+  $('#book-title').textContent = rec.title;
+  buildToc(); applyLayout();
+  await loadChapter(rec.progress?.spine || 0, rec.progress?.frac || 0);
+  history.replaceState(null, '', '#read');
+  setTimeout(() => reader.classList.add('chrome-off'), 1600);
+}
+async function closeBook() {
+  await saveProgress(true); closeTr();
+  state.epub?.destroy(); state.epub = null; pager.innerHTML = '';
+  reader.hidden = true; $('#library').hidden = false; renderLibrary();
+}
+$('#btn-back').addEventListener('click', closeBook);
+
+function bookLang() { return state.rec?.lang || 'en'; }
+function targetLang() {
+  const from = bookLang(); const t = state.rec?.target;
+  if (t && t !== from) return t;
+  return from === 'en' ? 'he' : 'en';
+}
+
+function applyLayout() {
+  const root = document.documentElement.style;
+  const scroll = settings.layout === 'scroll';
+  pager.classList.toggle('scroll', scroll);
+  const m = MARGINS[settings.mg];
+  stage.style.setProperty('--px', (scroll ? 0 : m) + 'px');
+  stage.style.setProperty('--pt', scroll ? '0px' : '70px'); stage.style.setProperty('--pb', scroll ? '0px' : '56px');
+  stage.style.padding = scroll ? `0 ${Math.max(m, 16)}px` : '';
+  pager.style.setProperty('--bfont', FONTS[settings.font]);
+  pager.style.setProperty('--fs', settings.fs + 'px');
+  pager.style.setProperty('--lh', settings.lh);
+  pager.style.setProperty('--ta', settings.justify ? 'justify' : 'start');
+  measure();
+}
+function measure() {
+  if (pager.classList.contains('scroll')) { pager.style.removeProperty('--cw'); state.pages = 1; return; }
+  const W = Math.floor(pager.clientWidth), H = Math.floor(pager.clientHeight);
+  const G = 48, cols = W >= 920 ? 2 : 1, cw = Math.floor((W - (cols - 1) * G) / cols);
+  pager.style.setProperty('--cw', cw + 'px'); pager.style.setProperty('--cg', G + 'px'); pager.style.setProperty('--ph', H + 'px');
+  state.gap = G; state.step = cols === 1 ? W + G : cols * cw + (cols - 1) * G + G;
+}
+const isScroll = () => pager.classList.contains('scroll');
+const sign = () => (state.dir === 'rtl' ? -1 : 1);
+
+function countPages() {
+  if (isScroll()) { state.pages = 1; return; }
+  state.pages = Math.max(1, Math.round((pager.scrollWidth + state.gap) / state.step));
+}
+function gotoPage(p, smooth = false) {
+  p = Math.max(0, Math.min(state.pages - 1, p)); state.page = p;
+  pager.scrollTo({ left: sign() * p * state.step, behavior: smooth ? 'smooth' : 'instant' });
+  updateStatus();
+}
+function frac() {
+  if (isScroll()) { const m = pager.scrollHeight - pager.clientHeight; return m > 0 ? pager.scrollTop / m : 0; }
+  return state.pages > 1 ? state.page / state.pages : 0;
+}
+function pageOfEl(el) {
+  const r = el.getBoundingClientRect(), c = pager.getBoundingClientRect();
+  const x = state.dir === 'rtl' ? (c.right - r.right) + Math.abs(pager.scrollLeft) : r.left - c.left + pager.scrollLeft;
+  return Math.max(0, Math.floor((x + 2) / state.step));
+}
+
+async function loadChapter(index, where = 0) {
+  const ep = state.epub; index = Math.max(0, Math.min(ep.spine.length - 1, index));
+  closeTr();
+  const frag = await ep.chapter(index);
+  pager.innerHTML = ''; pager.appendChild(frag);
+  state.spine = index;
+  // direction: from content (Hebrew/Arabic letters) else book language
+  const sample = pager.textContent.slice(0, 600);
+  const rtlCount = (sample.match(/[\u0590-\u08FF]/g) || []).length, latin = (sample.match(/[A-Za-z]/g) || []).length;
+  state.dir = rtlCount > latin ? 'rtl' : rtlCount === 0 && latin > 0 ? 'ltr' : ['he', 'ar', 'fa', 'ur'].includes(bookLang()) ? 'rtl' : 'ltr';
+  pager.dir = state.dir;
+  if (isScroll()) {
+    const b = document.createElement('button'); b.className = 'next-ch'; b.textContent = index < ep.spine.length - 1 ? 'Next chapter' : 'The end';
+    b.disabled = index >= ep.spine.length - 1; b.onclick = () => loadChapter(index + 1, 0); pager.appendChild(b);
+  }
+  measure(); countPages();
+  await new Promise((r) => requestAnimationFrame(r)); measure(); countPages();
+  if (typeof where === 'object' && where.frag) {
+    const el = pager.querySelector(`[id="${CSS.escape(where.frag)}"]`) || pager.querySelector(`[name="${CSS.escape(where.frag)}"]`);
+    if (el) { if (isScroll()) el.scrollIntoView(); else gotoPage(pageOfEl(el)); } else if (!isScroll()) gotoPage(0);
+  } else if (where === 'end') { if (isScroll()) pager.scrollTop = pager.scrollHeight; else gotoPage(state.pages - 1); }
+  else if (typeof where === 'number' && where > 0) { if (isScroll()) pager.scrollTop = where * (pager.scrollHeight - pager.clientHeight); else gotoPage(Math.round(where * state.pages)); }
+  else if (isScroll()) pager.scrollTop = 0; else gotoPage(0);
+  updateStatus(); markToc();
+}
+
+function next() {
+  if (isScroll()) return pager.scrollBy({ top: pager.clientHeight * 0.9, behavior: 'smooth' });
+  if (state.page < state.pages - 1) gotoPage(state.page + 1, true);
+  else if (state.spine < state.epub.spine.length - 1) loadChapter(state.spine + 1, 0); else toast('The end');
+}
+function prev() {
+  if (isScroll()) return pager.scrollBy({ top: -pager.clientHeight * 0.9, behavior: 'smooth' });
+  if (state.page > 0) gotoPage(state.page - 1, true);
+  else if (state.spine > 0) loadChapter(state.spine - 1, 'end');
+}
+
+let saveT;
+function updateStatus() {
+  const n = state.epub.spine.length, f = frac();
+  const overall = Math.min(1, (state.spine + (isScroll() ? f : state.pages > 1 ? (state.page + 1) / state.pages : 1)) / n);
+  $('#progress-fill').style.width = overall * 100 + '%'; $('#pct-label').textContent = Math.round(overall * 100) + '%';
+  const cur = [...state.epub.toc].reverse().find((t) => t.spine <= state.spine);
+  $('#pos-label').textContent = isScroll() ? (cur?.label || '') : `${state.page + 1} / ${state.pages}`;
+  clearTimeout(saveT); saveT = setTimeout(saveProgress, 600);
+}
+async function saveProgress(now) {
+  if (!state.rec) return;
+  state.rec.progress = { spine: state.spine, frac: frac() };
+  await db.put('books', state.rec);
+}
+pager.addEventListener('scroll', () => { if (isScroll()) updateStatus(); }, { passive: true });
+
+/* ---- TOC ---- */
+function buildToc() {
+  const box = $('#toc-list'); box.innerHTML = '';
+  state.epub.toc.forEach((t, i) => {
+    const a = document.createElement('a'); a.textContent = t.label; a.style.paddingInlineStart = 6 + t.depth * 18 + 'px'; a.dataset.i = i;
+    a.onclick = () => { closeSheets(); loadChapter(t.spine, { frag: t.frag }); }; box.appendChild(a);
+  });
+}
+function markToc() {
+  const idx = state.epub.toc.reduce((acc, t, i) => (t.spine <= state.spine ? i : acc), -1);
+  $$('#toc-list a').forEach((a, i) => a.classList.toggle('cur', i === idx));
+}
+
+/* ---- input: tap / swipe / keys ---- */
+let down = null;
+stage.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId }; });
+stage.addEventListener('pointerup', (e) => {
+  if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y, d = down; down = null;
+  if (getSelection().toString().length > 1) return;
+  if (!isScroll() && Math.abs(dx) > 50 && Math.abs(dy) < 70 && Date.now() - d.t < 700) { (dx < 0) === (state.dir === 'ltr') ? next() : prev(); return; }
+  if (Math.hypot(dx, dy) < 10) handleTap(e);
+});
+function handleTap(e) {
+  const a = e.target.closest?.('a[data-spine], a[data-frag]');
+  if (a) {
+    const sp = +a.dataset.spine, fr = a.dataset.frag;
+    if (sp === state.spine && fr) { const el = pager.querySelector(`[id="${CSS.escape(fr)}"]`); if (el) { isScroll() ? el.scrollIntoView() : gotoPage(pageOfEl(el)); return; } }
+    loadChapter(sp, { frag: fr }); return;
+  }
+  if (!$('#tr').hidden) { const hit = wordAt(e.clientX, e.clientY); if (!hit) { closeTr(); return; } }
+  const hit = wordAt(e.clientX, e.clientY);
+  if (hit) { translateHit(hit); return; }
+  const W = innerWidth, x = e.clientX;       // empty space: sides turn the page, centre toggles the bars
+  if (!isScroll() && (x < W * 0.28 || x > W * 0.72)) { ((x < W * 0.28) === (state.dir === 'ltr')) ? prev() : next(); return; }
+  reader.classList.toggle('chrome-off');
+}
+addEventListener('keydown', (e) => {
+  if (reader.hidden || e.target.matches('input,select')) return;
+  const ltr = state.dir === 'ltr';
+  if (e.key === 'ArrowRight') (ltr ? next : prev)(); else if (e.key === 'ArrowLeft') (ltr ? prev : next)();
+  else if (e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); next(); } else if (e.key === 'PageUp') prev();
+  else if (e.key === 'Escape') { if (!$('#scrim').hidden) closeSheets(); else if (!$('#tr').hidden) closeTr(); }
+});
+let rzT;
+addEventListener('resize', () => {
+  if (reader.hidden || !state.epub) return; clearTimeout(rzT);
+  rzT = setTimeout(() => { const f = frac(); measure(); countPages(); isScroll() ? 0 : gotoPage(Math.round(f * state.pages)); updateStatus(); }, 150);
+});
+function relayout() { const f = frac(); applyLayout(); countPages(); if (!isScroll()) gotoPage(Math.round(f * state.pages)); updateStatus(); }
+
+/* ---- word picking ---- */
+const WORD_CH = /[\p{L}\p{M}\p{N}'’\u05F3\u05F4]/u;
+function caretAt(x, y) {
+  if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); return p ? { node: p.offsetNode, off: p.offset } : null; }
+  if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(x, y); return r ? { node: r.startContainer, off: r.startOffset } : null; }
+  return null;
+}
+function wordAt(x, y) {
+  const c = caretAt(x, y); if (!c || c.node.nodeType !== 3 || !pager.contains(c.node)) return null;
+  const t = c.node.data; let s = c.off, e = c.off;
+  // caret may sit after the tapped char; try both sides
+  const chars = [...t]; // careful with astral chars — fine for most scripts
+  if (!(s < t.length && WORD_CH.test(t[s])) && s > 0 && WORD_CH.test(t[s - 1])) { s--; e--; }
+  if (!(s < t.length && WORD_CH.test(t[s]))) return null;
+  while (s > 0 && WORD_CH.test(t[s - 1])) s--;
+  e = c.off > s ? c.off : s; while (e < t.length && WORD_CH.test(t[e])) e++;
+  let word = t.slice(s, e), ls = 0; while (/^['’\u05F3\u05F4]/.test(word.slice(ls))) ls++;
+  word = word.replace(/^['’]+|['’]+$/g, ''); if (!word) return null;
+  const range = document.createRange(); range.setStart(c.node, s); range.setEnd(c.node, e);
+  const ok = [...range.getClientRects()].some((r) => x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 6 && y <= r.bottom + 6);
+  void chars; return ok ? { word, range } : null;
+}
+function highlight(range) {
+  if (window.CSS?.highlights) CSS.highlights.set('tapped', new Highlight(range));
+}
+function clearHighlight() { window.CSS?.highlights?.delete('tapped'); }
+
+/* ---- translation card ---- */
+const tr = $('#tr'), trBody = $('#tr-body');
+function closeTr() { tr.hidden = true; clearHighlight(); state.tapped = null; }
+$('#tr-close').addEventListener('click', closeTr);
+
+const POS = { noun: 'noun', verb: 'verb', adj: 'adjective', adv: 'adverb', name: 'name', intj: 'interjection', prep: 'preposition', pron: 'pronoun', conj: 'conjunction', particle: 'particle', num: 'number', det: 'determiner', phrase: 'phrase', prefix: 'prefix', suffix: 'suffix', character: 'letter', symbol: 'symbol', article: 'article', contraction: 'contraction' };
+
+async function translateHit({ word, range }) {
+  state.tapped = word; highlight(range);
+  const rect = range.getBoundingClientRect();
+  tr.classList.toggle('top', rect.bottom > innerHeight * 0.5);
+  tr.hidden = false; tr.scrollTop = 0; tr.removeAttribute('style');
+  await renderTr(word);
+}
+async function renderTr(word) {
+  const from = bookLang(), to = targetLang();
+  const res = await lookup(word, from, to);
+  if (state.tapped !== word) return;
+  const rtlWord = /[\u0590-\u05FF]/.test(word);
+  const head = `<div class="tr-word" dir="${rtlWord ? 'rtl' : 'ltr'}">${esc(word)}</div>`;
+  if (res.status === 'nopack') {
+    const info = Packs.manifest.packs.find((p) => p.id === res.id);
+    trBody.innerHTML = head + `<div class="tr-sub">${Packs.name(from)} → ${Packs.name(to)}</div>` + (info
+      ? `<p class="tr-miss">Download the <b>${Packs.name(from)} → ${Packs.name(to)}</b> pack (${fmtBytes(info.bytes)}) to translate offline.</p><button class="tr-btn" id="tr-dl">Download pack</button><div class="tr-prog" hidden><i></i></div>`
+      : `<p class="tr-miss">No ${Packs.name(from)} → ${Packs.name(to)} pack is available yet.</p>`);
+    $('#tr-dl')?.addEventListener('click', async (ev) => {
+      const btn = ev.target, bar = $('.tr-prog', trBody); btn.disabled = true; btn.textContent = 'Downloading…'; bar.hidden = false;
+      try { await Packs.download(res.id, (p) => ($('i', bar).style.width = p * 100 + '%')); toast('Pack installed — works offline now'); renderTr(word); }
+      catch (err) { btn.disabled = false; btn.textContent = 'Retry download'; toast('Download failed: ' + err.message, 4000); }
+    });
+    return;
+  }
+  const foot = `<div class="tr-foot"><span class="dot"></span> Offline · ${Packs.name(from)} → ${Packs.name(to)}</div>`;
+  if (res.status === 'miss') { trBody.innerHTML = head + `<p class="tr-miss">No entry found for “${esc(word)}”.</p>` + foot; return; }
+  const outRtl = to === 'he';
+  const sub = res.key !== word ? `<div class="tr-sub" dir="${/[\u0590-\u05FF]/.test(res.key) ? 'rtl' : 'ltr'}">↳ ${esc(res.key)}</div>` : '';
+  trBody.innerHTML = head + sub + res.entry.map(([pos, gl]) => `<span class="tr-pos">${esc(POS[pos] || pos)}</span><ol class="tr-gl" dir="${outRtl ? 'rtl' : 'ltr'}">${gl.map((g) => `<li>${esc(g)}</li>`).join('')}</ol>`).join('') + foot;
+}
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtBytes = (b) => (b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b / 1e3) + ' KB');
+
+/* =====================================================================
+   Sheets
+   ===================================================================== */
+function openSheet(id) { closeSheets(); $('#scrim').hidden = false; $('#' + id).hidden = false; }
+function closeSheets() { $('#scrim').hidden = true; $$('.sheet').forEach((s) => (s.hidden = true)); syncPromo(); }
+$('#scrim').addEventListener('click', closeSheets);
+$$('[data-close]').forEach((b) => b.addEventListener('click', closeSheets));
+$('#btn-toc').addEventListener('click', () => { openSheet('sheet-toc'); $('#toc-list a.cur')?.scrollIntoView({ block: 'center' }); });
+$('#btn-aa').addEventListener('click', () => { syncAa(); openSheet('sheet-aa'); });
+for (const id of ['btn-packs', 'btn-packs2']) $('#' + id).addEventListener('click', () => { renderPacks(); openSheet('sheet-packs'); });
+
+function syncAa() {
+  $('#fs').value = settings.fs; $('#lh').value = settings.lh; $('#mg').value = settings.mg; $('#justify').checked = settings.justify;
+  $$('#themes button').forEach((b) => b.classList.toggle('on', b.dataset.theme === settings.theme));
+  $$('#fonts button').forEach((b) => b.classList.toggle('on', b.dataset.font === settings.font));
+  $$('#layouts button').forEach((b) => b.classList.toggle('on', b.dataset.layout === settings.layout));
+  const langs = Packs.langs(), opt = (sel, val) => (sel.innerHTML = langs.map((c) => `<option value="${c}">${esc(Packs.name(c))}</option>`).join(''), (sel.value = val));
+  opt($('#book-lang'), bookLang()); opt($('#target-lang'), targetLang());
+}
+const upd = (k, v, relay = true) => { settings[k] = v; saveSettings(); if (relay && state.epub) relayout(); syncAa(); };
+$('#fs').addEventListener('input', (e) => upd('fs', +e.target.value));
+$('#fs-minus').addEventListener('click', () => upd('fs', Math.max(14, settings.fs - 2)));
+$('#fs-plus').addEventListener('click', () => upd('fs', Math.min(36, settings.fs + 2)));
+$('#lh').addEventListener('input', (e) => upd('lh', +e.target.value));
+$('#mg').addEventListener('input', (e) => upd('mg', +e.target.value));
+$('#justify').addEventListener('change', (e) => upd('justify', e.target.checked));
+$('#themes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { upd('theme', b.dataset.theme, false); applyTheme(); } });
+$('#fonts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) upd('font', b.dataset.font); });
+$('#layouts').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return; const f = frac(); upd('layout', b.dataset.layout, false);
+  if (state.epub) { applyLayout(); await loadChapter(state.spine, f); }
+});
+$('#book-lang').addEventListener('change', async (e) => { state.rec.lang = e.target.value; if (state.rec.target === state.rec.lang) state.rec.target = null; await db.put('books', state.rec); syncAa(); });
+$('#target-lang').addEventListener('change', async (e) => { state.rec.target = e.target.value; await db.put('books', state.rec); syncAa(); });
+
+function renderPacks() {
+  const box = $('#pack-list'); box.innerHTML = '';
+  const packs = Packs.manifest?.packs || [];
+  if (!packs.length) box.innerHTML = '<p class="muted">No packs available. Connect to the internet once to load the pack list.</p>';
+  for (const p of packs) {
+    const row = document.createElement('div'); row.className = 'pack';
+    const inst = Packs.installed.has(p.id);
+    row.innerHTML = `<div class="meta"><b>${esc(Packs.name(p.from))} → ${esc(Packs.name(p.to))}</b><span>${esc(Packs.native(p.from))} → ${esc(Packs.native(p.to))} · ${p.words.toLocaleString()} words · ${fmtBytes(p.bytes)}</span><div class="pr" hidden><i></i></div></div>
+      ${inst ? '<span class="ok">✓ Installed</span><button class="go ghost" data-act="rm">Remove</button>' : '<button class="go" data-act="dl">Get</button>'}`;
+    row.addEventListener('click', async (e) => {
+      const act = e.target.dataset?.act; if (!act) return;
+      if (act === 'rm') { await Packs.remove(p.id); renderPacks(); }
+      if (act === 'dl') {
+        const bar = $('.pr', row), btn = e.target; bar.hidden = false; btn.disabled = true; btn.textContent = 'Downloading…';
+        try { await Packs.download(p.id, (v) => ($('i', bar).style.width = v * 100 + '%')); toast('Installed — works offline'); } catch (err) { toast('Download failed: ' + err.message, 4000); }
+        renderPacks();
+      }
+    });
+    box.appendChild(row);
+  }
+}
+
+/* ---------- boot ---------- */
+paintIcons();
+history.replaceState(null, '', location.pathname);
+addEventListener('popstate', () => { if (!reader.hidden) closeBook(); });
+(async () => {
+  await Packs.init(); await renderLibrary();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.storage?.persist?.();
+})();

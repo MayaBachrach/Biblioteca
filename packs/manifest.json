@@ -1,0 +1,87 @@
+{
+ "generated": "2026-12-20T10:24:37.982Z",
+ "packs": [
+  {
+   "id": "en-he",
+   "from": "en",
+   "to": "he",
+   "words": 11224,
+   "bytes": 456611,
+   "raw": 456611
+  },
+  {
+   "id": "he-en",
+   "from": "he",
+   "to": "en",
+   "words": 77833,
+   "bytes": 2168890,
+   "raw": 2168890
+  }
+ ],
+ "langs": {
+  "en": [
+   "English",
+   "English"
+  ],
+  "es": [
+   "Spanish",
+   "Español"
+  ],
+  "fr": [
+   "French",
+   "Français"
+  ],
+  "de": [
+   "German",
+   "Deutsch"
+  ],
+  "it": [
+   "Italian",
+   "Italiano"
+  ],
+  "pt": [
+   "Portuguese",
+   "Português"
+  ],
+  "ru": [
+   "Russian",
+   "Русский"
+  ],
+  "la": [
+   "Latin",
+   "Latina"
+  ],
+  "pl": [
+   "Polish",
+   "Polski"
+  ],
+  "tr": [
+   "Turkish",
+   "Türkçe"
+  ],
+  "el": [
+   "Greek",
+   "Ελληνικά"
+  ],
+  "he": [
+   "Hebrew",
+   "עברית"
+  ],
+  "ar": [
+   "Arabic",
+   "العربية"
+  ],
+  "ja": [
+   "Japanese",
+   "日本語"
+  ],
+  "zh": [
+   "Chinese",
+   "中文"
+  ],
+  "ko": [
+   "Korean",
+   "한국어"
+  ]
+ }
+}

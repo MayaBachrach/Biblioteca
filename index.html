@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12030a">
+<title>Biblioteca</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Biblioteca">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- LIBRARY -->
+  <section id="library">
+    <header class="nav" id="lib-nav">
+      <span class="nav-title">Biblioteca</span>
+      <div class="glass pill-group">
+        <button class="nav-btn" id="btn-packs" aria-label="Language packs"></button>
+        <label class="nav-btn" for="file-input" aria-label="Add book"><span data-ico="plus"></span></label>
+        <input type="file" id="file-input" accept=".epub,application/epub+zip" multiple hidden>
+      </div>
+    </header>
+    <div class="lib-wrap">
+      <h1 class="large-title">Biblioteca</h1>
+      <button class="promo" id="promo" hidden>
+        <span><small>Translate offline</small><b>Tap any word while you read</b></span><i>Get language packs</i>
+      </button>
+      <div id="shelf" class="shelf"></div>
+      <div id="empty" class="empty" hidden>
+        <h2>No Books</h2>
+        <p>Tap <b>+</b> to add an <b>.epub</b> file from your device.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- READER -->
+  <section id="reader" hidden>
+    <header class="bar top" id="topbar">
+      <button class="glass round-btn" id="btn-back" aria-label="Back to library" data-ico="back"></button>
+      <div class="bar-title" id="book-title"></div>
+      <div class="glass pill-group">
+        <button class="nav-btn" id="btn-toc" aria-label="Contents" data-ico="list"></button>
+        <button class="nav-btn" id="btn-aa" aria-label="Appearance" data-ico="aa"></button>
+        <button class="nav-btn" id="btn-packs2" aria-label="Language packs" data-ico="globe"></button>
+      </div>
+    </header>
+    <div id="stage"><div id="pager"></div></div>
+    <footer class="bar bottom" id="bottombar">
+      <span id="pos-label"></span>
+      <div class="progress"><i id="progress-fill"></i></div>
+      <span id="pct-label"></span>
+    </footer>
+  </section>
+
+  <!-- TRANSLATION SHEET -->
+  <aside id="tr" hidden>
+    <button class="x" id="tr-close" aria-label="Close" data-ico="close"></button>
+    <div id="tr-body"></div>
+  </aside>
+
+  <!-- SHEETS -->
+  <div id="scrim" hidden></div>
+
+  <aside class="sheet" id="sheet-toc" hidden>
+    <div class="sheet-head"><h3>Contents</h3><button class="done" data-close>Done</button></div>
+    <div class="sheet-body" id="toc-list"></div>
+  </aside>
+
+  <aside class="sheet" id="sheet-aa" hidden>
+    <div class="sheet-head"><h3>Appearance</h3><button class="done" data-close>Done</button></div>
+    <div class="sheet-body">
+      <div class="row grp">
+        <button class="chip big" id="fs-minus" aria-label="Smaller text"><span style="font-size:.8em">A</span></button>
+        <input type="range" id="fs" min="14" max="36" step="1">
+        <button class="chip big" id="fs-plus" aria-label="Larger text"><span style="font-size:1.35em">A</span></button>
+      </div>
+      <h4>Theme</h4>
+      <div class="themes" id="themes">
+        <button data-theme="crimson"><i></i>Scarlet</button>
+        <button data-theme="leopard"><i></i>Ivory</button>
+        <button data-theme="paper"><i></i>Paper</button>
+        <button data-theme="night"><i></i>Night</button>
+      </div>
+      <h4>Font</h4>
+      <div class="seg" id="fonts">
+        <button data-font="serif" style="font-family:Georgia,serif">Serif</button>
+        <button data-font="sans">Sans</button>
+        <button data-font="mono" style="font-family:ui-monospace,monospace">Mono</button>
+      </div>
+      <h4>Layout</h4>
+      <div class="seg" id="layouts">
+        <button data-layout="pages">Pages</button>
+        <button data-layout="scroll">Scroll</button>
+      </div>
+      <h4>Line spacing</h4>
+      <input type="range" id="lh" min="1.2" max="2.2" step="0.05">
+      <h4>Margins</h4>
+      <input type="range" id="mg" min="0" max="3" step="1">
+      <label class="check"><input type="checkbox" id="justify"> Justify text</label>
+      <h4>Translation</h4>
+      <div class="two">
+        <label>Book language <select id="book-lang"></select></label>
+        <label>Translate into <select id="target-lang"></select></label>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="sheet" id="sheet-packs" hidden>
+    <div class="sheet-head"><h3>Language packs</h3><button class="done" data-close>Done</button></div>
+    <div class="sheet-body">
+      <p class="muted">Download a pack once and word translations work fully offline — no internet needed while reading.</p>
+      <div id="pack-list"></div>
+      <p class="muted small">Dictionary data from Wiktionary (CC BY-SA), via Wiktextract / Vuizur. Packs are stored on this device.</p>
+    </div>
+  </aside>
+
+  <div id="dlg" hidden>
+    <div class="dlg-card" role="alertdialog" aria-modal="true">
+      <h3 id="dlg-title"></h3><p id="dlg-msg"></p>
+      <div class="dlg-btns"><button id="dlg-cancel">Cancel</button><button id="dlg-ok" class="danger">Remove</button></div>
+    </div>
+  </div>
+  <div id="toast" hidden></div>
+  <div id="drop" hidden><div>Drop EPUB to add</div></div>
+</div>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
