@@ -691,6 +691,7 @@ $('#btn-toc').addEventListener('click', () => { openSheet('sheet-toc'); $('#toc-
 for (const id of ['btn-packs']) $('#' + id).addEventListener('click', () => { renderPacks(); syncAa(); openSheet('sheet-packs'); });
 
 function syncAa() {
+  $('#fs-minus').disabled = settings.fs <= 13; $('#fs-plus').disabled = settings.fs >= 34;
   { const t = $('#theme-toggle'); t.dataset.ico = activeTheme() === 'crimson' ? 'sun' : 'moon'; paintIcons(t.parentNode); }
 }
 const upd = (k, v, relay = true) => { settings[k] = v; saveSettings(); if (relay && state.epub) relayout(); syncAa(); };

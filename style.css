@@ -764,3 +764,11 @@ img{image-rendering:auto}
 .hz input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 #theme-toggle,#fs-minus,#fs-plus,#btn-menu,#btn-toc{position:relative}
 #btn-menu{position:absolute}
+
+/* text size: small A− / large A+ (same pattern as Apple Books / Kindle), no separate glyph between */
+#menu .az{display:grid!important;place-items:center;font-family:var(--serif)}
+#menu .az i{font-style:normal;font-weight:500;font-size:15px;line-height:1;grid-area:1/1;transform:translate(-3px,2px)}
+#menu .az.big i{font-size:25px;transform:translate(-4px,1px)}
+#menu .az sup{grid-area:1/1;justify-self:end;align-self:start;margin:8px 7px 0 0;font:600 13px/1 var(--ui);color:var(--accent)}
+#menu .az.big sup{margin-top:7px}
+#menu .az:disabled{opacity:.3}
