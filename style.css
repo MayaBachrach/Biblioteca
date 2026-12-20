@@ -697,3 +697,10 @@ html,body{height:var(--h,100%)}
 #menu>.aa{color:var(--fg)!important;opacity:1!important}
 #menu>.aa i{font-size:13px}#menu>.aa b{font-size:21px}
 #menu{gap:2px!important}
+
+/* chrome glides off-screen when idle */
+#btn-back,.run-title,#pos-label,#btn-menu,#menu{transition:transform .45s cubic-bezier(.32,.72,0,1),opacity .35s ease}
+#reader.chrome-off #btn-back{transform:translateY(calc(-100% - var(--safe-t) - 20px));opacity:0;pointer-events:none}
+#reader.chrome-off .run-title{transform:translateY(calc(-100% - var(--safe-t) - 20px));opacity:0}
+#reader.chrome-off #pos-label{transform:translateY(calc(100% + var(--safe-b) + 30px));opacity:0}
+#reader.chrome-off #btn-menu,#reader.chrome-off #menu{transform:translateY(calc(100% + var(--safe-b) + 60px))!important;opacity:0!important;pointer-events:none!important}

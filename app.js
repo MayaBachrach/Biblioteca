@@ -406,7 +406,7 @@ async function openBook(id, fromEl) {
   else $('#library').hidden = true;
   history.replaceState(null, '', '#read');
   setTimeout(offerPack, 900);
-  clearTimeout(chromeTimer); chromeTimer = setTimeout(() => { if ($('#scrim').hidden && $('#tr').hidden && $('#menu').hidden) reader.classList.add('chrome-off'); }, 1800);
+  armHide(2600);
 }
 async function closeBook() {
   await saveProgress(true); closeTr();
@@ -571,6 +571,7 @@ function handleTap(e) {
   const W = innerWidth, x = e.clientX;       // edges turn the page, anywhere else toggles menu + page number
   if (!isScroll() && (x < W * 0.22 || x > W * 0.78)) { ((x < W * 0.22) === (state.dir === 'ltr')) ? prev() : next(); return; }
   clearTimeout(chromeTimer); reader.classList.toggle('chrome-off');
+  if (reader.classList.contains('chrome-off')) setMenu(false); else armHide();
 }
 addEventListener('keydown', (e) => {
   if (reader.hidden || e.target.matches('input,select')) return;
@@ -726,7 +727,8 @@ function setEditing(on) { $('#library').classList.toggle('editing', on); $('#btn
 $('#btn-edit').addEventListener('click', () => setEditing(!$('#library').classList.contains('editing')));
 
 /* reader menu (floating glass popover, like Apple Books) */
-$('#btn-menu').addEventListener('click', () => { clearTimeout(chromeTimer); syncAa(); setMenu($('#menu').hidden); });
+$('#btn-menu').addEventListener('click', () => { clearTimeout(chromeTimer); syncAa(); setMenu($('#menu').hidden); armHide(); });
+$('#menu').addEventListener('click', () => armHide());
 $('#menu').addEventListener('click', (e) => { if (e.target.closest('#btn-toc')) setMenu(false); });
 
 function setMenu(on) { $('#menu').hidden = !on; $('#btn-menu').setAttribute('aria-expanded', on); $('#btn-menu').classList.toggle('open', on); }
@@ -743,4 +745,13 @@ async function offerPack() {
   if (!yes) return;
   toast('Downloading…', 60000);
   try { await Packs.download(p.id, () => {}); toast('Ready. Press and hold a word.'); } catch (e) { toast('Download failed: ' + e.message, 4000); }
+}
+
+// Bars glide out after a few idle seconds; a quick tap brings them back.
+function armHide(ms = 3500) {
+  clearTimeout(chromeTimer);
+  chromeTimer = setTimeout(() => {
+    if (!$('#scrim').hidden || !$('#tr').hidden || reader.hidden) return;
+    setMenu(false); reader.classList.add('chrome-off');
+  }, ms);
 }
