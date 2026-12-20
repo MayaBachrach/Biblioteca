@@ -442,12 +442,16 @@ async function closeBook() {
   const id = state.rec?.id;
   const swap = async () => { pager.innerHTML = ''; $('#library').hidden = false; await renderLibrary(); reader.hidden = true; applyTheme(); };
   if (canReveal()) {
+    document.documentElement.classList.add('vt-close');   // the book (old view) stays on top and shrinks into the cover
     const vt = document.startViewTransition(swap);
     await vt.ready.catch(() => {});
     const tgt = id && $(`.book[data-id="${id}"] .cover`);
     const [cx, cy] = tgt ? centerOf(tgt) : [innerWidth / 2, innerHeight / 2];
-    revealFrom(cx, cy);
+    const R = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
+    document.documentElement.animate({ clipPath: [`circle(${R}px at ${cx}px ${cy}px)`, `circle(0px at ${cx}px ${cy}px)`] },
+      { duration: 560, easing: ease, fill: 'forwards', pseudoElement: '::view-transition-old(root)' });
     await vt.finished.catch(() => {});
+    document.documentElement.classList.remove('vt-close');
     return;
   }
   pager.innerHTML = '';
