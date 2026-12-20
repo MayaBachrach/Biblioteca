@@ -826,3 +826,26 @@ function haptic() { if (!calm.matches) navigator.vibrate?.(12); }
   l.appendChild(i); b.appendChild(l);
   if (navigator.vibrate) b.addEventListener('click', () => { if (!b.disabled) haptic(); });
 });
+
+// Glass controls are windows onto the same zebra the library paints behind them: same size, same place, just brighter.
+// Each control gets the offset of the page-sized zebra relative to itself (--zx/--zy) and its size (--zs).
+(() => {
+  const SEL = '.glass,.text-btn,#btn-back,#btn-menu,#menu';
+  const img = new Image(); let iw = 640, ih = 1137, until = 0, raf = 0;
+  img.onload = () => { iw = img.naturalWidth; ih = img.naturalHeight; kick(); };
+  img.src = 'img/stripes.jpg';
+  function paint() {
+    const W = innerWidth, H = innerHeight, k = Math.max(W / iw, H / ih), sw = iw * k, sh = ih * k;
+    const ox = (W - sw) / 2, oy = (H - sh) / 2;
+    document.querySelectorAll(SEL).forEach((el) => {
+      const r = el.getBoundingClientRect(); if (!r.width) return;
+      el.style.setProperty('--zs', `${sw}px ${sh}px`);
+      el.style.setProperty('--zx', `${ox - r.left}px`); el.style.setProperty('--zy', `${oy - r.top}px`);
+    });
+  }
+  function loop() { paint(); raf = performance.now() < until ? requestAnimationFrame(loop) : 0; }
+  function kick(ms = 900) { until = performance.now() + ms; if (!raf) raf = requestAnimationFrame(loop); }
+  ['pointerdown', 'click', 'scroll', 'resize', 'transitionrun', 'animationstart', 'orientationchange'].forEach((t) => addEventListener(t, () => kick(), { capture: true, passive: true }));
+  new MutationObserver(() => kick()).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+  kick();
+})();
