@@ -21,6 +21,7 @@ const ICONS = {
   back: '<path d="M15 5l-7 7 7 7"/>', list: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   aa: '<path d="M3 19l5-13 5 13M5 14h6"/><path d="M14 19l3.2-8 3.3 8M15.2 16h4.6"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  more: '<g fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></g>',
   plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
   trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
 };
@@ -395,13 +396,14 @@ async function openBook(id, fromEl) {
   state.rec = rec; rec.opened = Date.now();
   if (!rec.lang) rec.lang = state.epub.lang || 'en';
   $('#toast').hidden = true; reader.style.opacity = 0; reader.hidden = false; applyTheme(); reader.classList.remove('chrome-off');
-  $('#book-title').textContent = rec.title; $('#menu').hidden = true;
+  $('#book-title').textContent = rec.title; setMenu(false);
   buildToc(); applyLayout();
   await loadChapter(rec.progress?.spine || 0, rec.progress?.frac || 0);
   reader.style.opacity = '';
   if (fromEl && !reduced()) { const a = reader.animate([{ transform: flip(fromEl), opacity: .15, borderRadius: '14px' }, { transform: 'none', opacity: 1, borderRadius: '0px' }], { duration: 520, easing: ease }); a.onfinish = () => ($('#library').hidden = true); }
   else $('#library').hidden = true;
   history.replaceState(null, '', '#read');
+  setTimeout(offerPack, 900);
   clearTimeout(chromeTimer); chromeTimer = setTimeout(() => { if ($('#scrim').hidden && $('#tr').hidden && $('#menu').hidden) reader.classList.add('chrome-off'); }, 1800);
 }
 async function closeBook() {
@@ -511,7 +513,6 @@ function updateStatus() {
   $('#pos-label').textContent = isScroll() ? Math.round(overall * 100) + '%' : `Page ${state.page + 1} of ${state.pages}`;
   const cur = [...state.epub.toc].reverse().find((t) => t.spine <= state.spine);
   $('#book-title').textContent = cur?.label || state.rec.title;
-  $('#menu-pct').textContent = Math.round(overall * 100) + '%';
   clearTimeout(saveT); saveT = setTimeout(saveProgress, 600);
 }
 async function saveProgress(now) {
@@ -538,7 +539,7 @@ function markToc() {
 let down = null;
 let lpT = 0;
 stage.addEventListener('pointerdown', (e) => {
-  clearTimeout(chromeTimer); $('#menu').hidden = true; down = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, fired: false };
+  clearTimeout(chromeTimer); setMenu(false); down = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, fired: false };
   clearTimeout(lpT);
   lpT = setTimeout(() => {   // press and hold on a word: translate it
     if (!down || down.fired) return;
@@ -667,17 +668,17 @@ function closeSheets(now) {
 $('#scrim').addEventListener('click', () => closeSheets());
 $$('[data-close]').forEach((b) => b.addEventListener('click', () => closeSheets()));
 $('#btn-toc').addEventListener('click', () => { openSheet('sheet-toc'); $('#toc-list a.cur')?.scrollIntoView({ block: 'center' }); });
-for (const id of ['btn-packs', 'btn-packs2']) $('#' + id).addEventListener('click', () => { renderPacks(); syncAa(); openSheet('sheet-packs'); });
+for (const id of ['btn-packs']) $('#' + id).addEventListener('click', () => { renderPacks(); syncAa(); openSheet('sheet-packs'); });
 
 function syncAa() {
-  $$('#themes button').forEach((b) => b.classList.toggle('on', b.dataset.theme === (settings.theme === 'auto' ? sysTheme() : settings.theme)));
+  { const dark = activeTheme() === 'crimson'; const t = $('#theme-toggle'); t.classList.toggle('on', dark); t.setAttribute('aria-checked', dark); }
   const langs = Packs.langs(), opt = (sel, val) => (sel.innerHTML = langs.map((c) => `<option value="${c}">${esc(Packs.name(c))}</option>`).join(''), (sel.value = val));
   opt($('#book-lang'), bookLang()); opt($('#target-lang'), targetLang());
 }
 const upd = (k, v, relay = true) => { settings[k] = v; saveSettings(); if (relay && state.epub) relayout(); syncAa(); };
 $('#fs-minus').addEventListener('click', () => upd('fs', Math.max(13, settings.fs - 1)));
 $('#fs-plus').addEventListener('click', () => upd('fs', Math.min(34, settings.fs + 1)));
-$('#themes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { upd('theme', b.dataset.theme, false); applyTheme(); } });
+$('#theme-toggle').addEventListener('click', () => { upd('theme', activeTheme() === 'crimson' ? 'leopard' : 'crimson', false); applyTheme(); syncAa(); });
 $('#book-lang').addEventListener('change', async (e) => { state.rec.lang = e.target.value; if (state.rec.target === state.rec.lang) state.rec.target = null; await db.put('books', state.rec); syncAa(); });
 $('#target-lang').addEventListener('change', async (e) => { state.rec.target = e.target.value; await db.put('books', state.rec); syncAa(); });
 
@@ -723,5 +724,21 @@ function setEditing(on) { $('#library').classList.toggle('editing', on); $('#btn
 $('#btn-edit').addEventListener('click', () => setEditing(!$('#library').classList.contains('editing')));
 
 /* reader menu (floating glass popover, like Apple Books) */
-$('#btn-menu').addEventListener('click', () => { clearTimeout(chromeTimer); syncAa(); $('#menu').hidden = !$('#menu').hidden; });
-$('#menu').addEventListener('click', (e) => { if (e.target.closest('#btn-toc, #btn-packs2')) $('#menu').hidden = true; });
+$('#btn-menu').addEventListener('click', () => { clearTimeout(chromeTimer); syncAa(); setMenu($('#menu').hidden); });
+$('#menu').addEventListener('click', (e) => { if (e.target.closest('#btn-toc')) setMenu(false); });
+
+function setMenu(on) { $('#menu').hidden = !on; $('#btn-menu').setAttribute('aria-expanded', on); $('#btn-menu').classList.toggle('open', on); }
+
+/* entering a book without the matching language pack: ask once, politely */
+async function offerPack() {
+  const from = bookLang(), to = targetLang();
+  const p = (Packs.manifest?.packs || []).find((x) => x.from === from && x.to === to);
+  if (!p || Packs.installed.has(p.id)) return;
+  const asked = JSON.parse(localStorage.getItem('biblioteca.asked') || '[]');
+  if (asked.includes(p.id)) return;
+  const yes = await ask('Translate offline?', `Download the ${Packs.name(p.from)} → ${Packs.name(p.to)} pack (${fmtBytes(p.bytes)}) to translate words in this book.`, 'Download');
+  asked.push(p.id); localStorage.setItem('biblioteca.asked', JSON.stringify(asked));
+  if (!yes) return;
+  toast('Downloading…', 60000);
+  try { await Packs.download(p.id, () => {}); toast('Ready. Press and hold a word.'); } catch (e) { toast('Download failed: ' + e.message, 4000); }
+}

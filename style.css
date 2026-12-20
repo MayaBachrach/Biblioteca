@@ -668,3 +668,25 @@ html,body{height:var(--h,100%)}
 :root[data-theme=leopard] .menu .seg-row>button.on{background:#1c1c1e!important;color:#fff!important}
 .menu .mrow>button:active{background:rgba(128,128,128,.28)!important}
 .seg-row>button{justify-content:center;text-align:center;display:flex!important;align-items:center}
+
+
+/* ===== Minimal tools: a three-dots button opens one slim capsule (contents, text size, light/dark) ===== */
+#reader:has(#menu:not([hidden])) #btn-menu{opacity:1!important;pointer-events:auto!important;transform:none!important}
+#btn-menu.open{background:rgba(128,128,128,.28)}
+#menu{position:absolute;right:14px;bottom:calc(var(--safe-b) + 54px);left:auto;width:44px;padding:4px 0;border-radius:22px;display:flex;flex-direction:column;align-items:center;gap:0;
+  -webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%);transform-origin:bottom right;animation:menuin .32s var(--spring);
+  box-shadow:0 14px 36px -12px rgba(0,0,0,.5),inset 0 0 0 .5px var(--line)!important}
+:root[data-theme=crimson] #menu{background:rgba(44,44,48,.95)!important}
+:root[data-theme=leopard] #menu{background:rgba(255,255,255,.96)!important}
+#menu>button,#menu>.aa{width:44px;height:44px;min-width:0!important;padding:0!important;border:0;border-radius:50%!important;background:transparent!important;box-shadow:none!important;color:var(--fg)!important;
+  display:grid!important;place-items:center;font:400 24px/1 var(--ui);animation:pillin .3s var(--spring) backwards}
+#menu>*:nth-child(2){animation-delay:.03s}#menu>*:nth-child(3){animation-delay:.06s}#menu>*:nth-child(4){animation-delay:.09s}#menu>*:nth-child(5){animation-delay:.12s}
+#menu>button:active{background:rgba(128,128,128,.25)!important}
+#menu .i{width:20px;height:20px;stroke-width:1.7;color:currentColor!important}
+#menu>.aa{display:flex!important;align-items:baseline;justify-content:center;gap:1px;height:30px;font-family:var(--serif);color:var(--muted)!important;pointer-events:none}
+#menu>.aa i{font-style:normal;font-size:12px}#menu>.aa b{font-weight:400;font-size:19px}
+#menu>button+button,#menu>.aa+button{box-shadow:none!important}
+.tog i{display:block;width:36px;height:22px;border-radius:99px;background:rgba(128,128,128,.4);position:relative;transition:background .25s}
+.tog i::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .3s var(--spring)}
+.tog.on i{background:#8e8e93}.tog.on i::after{transform:translateX(14px)}
+#btn-menu .i{width:22px;height:22px}
