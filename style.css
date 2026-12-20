@@ -772,3 +772,5 @@ img{image-rendering:auto}
 #menu .az sup{grid-area:1/1;justify-self:end;align-self:start;margin:8px 7px 0 0;font:600 13px/1 var(--ui);color:var(--accent)}
 #menu .az.big sup{margin-top:7px}
 #menu .az:disabled{opacity:.3}
+
+button:disabled .hz{pointer-events:none}

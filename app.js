@@ -1,6 +1,7 @@
 'use strict';
 /* Biblioteca — EPUB reader with tap-to-translate and offline language packs. No build step. */
 
+const readJSON = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; } catch { return fb; } };
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -40,7 +41,7 @@ const db = (() => {
   const open = () => (p ||= new Promise((res, rej) => {
     const r = indexedDB.open('biblioteca', 1);
     r.onupgradeneeded = () => { r.result.createObjectStore('books', { keyPath: 'id' }); r.result.createObjectStore('packs', { keyPath: 'id' }); };
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    r.onsuccess = () => res(r.result); r.onerror = () => { p = null; rej(r.error); }; r.onblocked = () => { p = null; rej(new Error('Storage is blocked')); };
   }));
   const tx = async (store, mode, fn) => {
     const d = await open();
@@ -55,7 +56,8 @@ const db = (() => {
 /* ---------- settings ---------- */
 const DEFAULTS = { theme: 'auto', font: 'serif', fs: 19, lh: 1.55, mg: 1, layout: 'pages', align: 'justify' };
 const _lock = (s) => { s.font = 'serif'; s.layout = 'pages'; s.align = 'justify'; if (s.theme === 'paper' || s.theme === 'night') s.theme = 'auto'; };
-const settings = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('biblioteca.settings') || '{}'));
+const settings = Object.assign({}, DEFAULTS, (() => { const s = readJSON('biblioteca.settings', {}); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; })());
+if (!(settings.fs >= 13 && settings.fs <= 34)) settings.fs = DEFAULTS.fs;
 if ('justify' in settings) { settings.align = settings.justify === false ? 'left' : 'justify'; delete settings.justify; }
 if (!settings.themeV) { settings.theme = 'auto'; settings.themeV = 1; }
 settings.lh = DEFAULTS.lh; settings.mg = DEFAULTS.mg;
@@ -256,7 +258,7 @@ const Packs = {
       const res = await fetch('packs/manifest.json', { cache: 'no-cache' });
       if (!res.ok) throw 0;
       this.manifest = await res.json(); localStorage.setItem('biblioteca.manifest', JSON.stringify(this.manifest));
-    } catch { try { this.manifest = JSON.parse(localStorage.getItem('biblioteca.manifest')); } catch {} }
+    } catch { try { this.manifest = readJSON('biblioteca.manifest', null); } catch {} }
     this.manifest ||= { packs: [], langs: {} };
     this.refresh();
   },
@@ -343,7 +345,7 @@ async function renderLibrary() {
   const shelf = $('#shelf'); shelf.innerHTML = '';
   $('#empty').hidden = books.length > 0; $('#btn-edit').hidden = !books.length; if (!books.length) setEditing(false); syncPromo();
   for (const b of books) {
-    const el = document.createElement('div'); el.className = 'book'; el.tabIndex = 0;
+    const el = document.createElement('div'); el.className = 'book'; el.tabIndex = 0; el.setAttribute('role', 'button');
     const pct = Math.round(((b.progress?.spine || 0) + (b.progress?.frac || 0)) / (b.nSpine || 1) * 100);
     el.innerHTML = `<div class="cover ${b.cover ? '' : 'fallback'}">${b.cover ? '' : `<span class="ft"></span><span class="fa"></span>`}</div>
       <h3></h3><p></p><button class="del" aria-label="Remove book"></button>`;
@@ -360,7 +362,7 @@ async function renderLibrary() {
       coverEl.prepend(im);
     } else plain();
     el.addEventListener('click', (ev) => { if (ev.target.closest('.del') || $('#library').classList.contains('editing')) return; openBook(b.id, $('.cover', el)); });
-    el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openBook(b.id); });
+    el.addEventListener('keydown', (ev) => { if (ev.target !== el) return; if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openBook(b.id, $('.cover', el)); } });
     $('.del', el).addEventListener('click', async () => { if (await ask('Remove book?', `“${b.title}” will be removed from this device. Your reading position is lost; the original file isn’t touched.`, 'Remove')) { await db.del('books', b.id); renderLibrary(); toast('Book removed'); } });
     shelf.appendChild(el);
   }
@@ -413,11 +415,12 @@ async function openBook(id, fromEl) {
   } catch (e) {
     reader.hidden = true; $('#library').hidden = false; applyTheme(); toast('Could not open book: ' + e.message, 4000); return;
   }
+  const lp = readJSON('biblioteca.p.' + rec.id, null); if (lp && typeof lp.spine === 'number') rec.progress = lp;
   state.rec = rec; rec.opened = Date.now();
   if (!rec.lang) rec.lang = state.epub.lang || 'en';
   buildToc(); applyLayout();
   await loadChapter(rec.progress?.spine || 0, rec.progress?.frac || 0);
-  history.replaceState(null, '', '#read');
+  if (!history.state?.read) history.pushState({ read: 1 }, '', '#read');
   setTimeout(offerPack, 1100);
   armHide(2600);
 }
@@ -430,7 +433,7 @@ async function closeBook() {
   if (tgt && !reduced()) { const a = reader.animate([{ transform: 'none', opacity: 1, borderRadius: '0px' }, { transform: flip(tgt), opacity: 0, borderRadius: '14px' }], { duration: 440, easing: ease, fill: 'forwards' }); await a.finished.catch(() => {}); a.cancel(); }
   reader.hidden = true; applyTheme();
 }
-$('#btn-back').addEventListener('click', closeBook);
+$('#btn-back').addEventListener('click', () => { if (history.state?.read) history.back(); else closeBook(); });
 
 function bookLang() { return state.rec?.lang || 'en'; }
 function targetLang() {
@@ -534,7 +537,8 @@ function updateStatus() {
 async function saveProgress(now) {
   if (!state.rec) return;
   state.rec.progress = { spine: state.spine, frac: frac() };
-  await db.put('books', state.rec);
+  try { localStorage.setItem('biblioteca.p.' + state.rec.id, JSON.stringify(state.rec.progress)); } catch {}
+  if (now === true) await db.put('books', state.rec);
 }
 pager.addEventListener('scroll', () => { if (isScroll()) updateStatus(); }, { passive: true });
 
@@ -739,8 +743,11 @@ $('#toast').setAttribute('role', 'status'); $('#toast').setAttribute('aria-live'
 paintIcons();
 history.replaceState(null, '', location.pathname);
 addEventListener('popstate', () => { if (!reader.hidden) closeBook(); });
+addEventListener('pagehide', () => saveProgress());
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveProgress(); });
 (async () => {
-  await Packs.init(); await renderLibrary(); $('#library').classList.add('ready');
+  try { await Packs.init(); await renderLibrary(); } catch (e) { toast('Could not open your library storage. Private browsing or a full disk can cause this.', 6000); }
+  $('#library').classList.add('ready');
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then((r) => { addEventListener('visibilitychange', () => document.visibilityState === 'visible' && r.update().catch(() => {})); }).catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && reader.hidden) location.reload(); }); }
   navigator.storage?.persist?.();
 })();
@@ -761,7 +768,7 @@ async function offerPack() {
   const from = bookLang(), to = targetLang();
   const p = (Packs.manifest?.packs || []).find((x) => x.from === from && x.to === to);
   if (!p || Packs.installed.has(p.id)) return;
-  const asked = JSON.parse(localStorage.getItem('biblioteca.asked') || '[]');
+  const asked = readJSON('biblioteca.asked', []);
   if (asked.includes(p.id)) return;
   const yes = await ask('Translate offline?', `Download the ${Packs.name(p.from)} → ${Packs.name(p.to)} pack (${fmtBytes(p.bytes)}) to translate words in this book.`, 'Download');
   asked.push(p.id); localStorage.setItem('biblioteca.asked', JSON.stringify(asked));
@@ -779,18 +786,10 @@ function armHide(ms = 3500) {
   }, ms);
 }
 
-// Haptics: Android uses the Vibration API; iOS Safari has none, but toggling a native
-// <input type=checkbox switch> (iOS 17.4+) makes the system play its light tick.
-const hapticEl = (() => {
-  const l = document.createElement('label'); l.setAttribute('aria-hidden', 'true');
-  l.style.cssText = 'position:fixed;left:-99px;top:-99px;width:1px;height:1px;opacity:0;pointer-events:none';
-  const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; l.appendChild(i);
-  document.body.appendChild(l); return l;
-})();
-function haptic() {
-  if (navigator.vibrate) { navigator.vibrate(12); return; }
-  try { hapticEl.click(); } catch {}
-}
+// Haptics: Android uses the Vibration API. iOS Safari only ticks when the finger itself lands on a native
+// switch (a scripted click is ignored), so haptic() only covers Android; iOS gets it from the overlays below.
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function haptic() { if (!calm.matches) navigator.vibrate?.(12); }
 // Newer iOS only ticks when the finger itself lands on the switch (a scripted click() is ignored), so each
 // control gets an invisible label+switch laid over it: the touch toggles the native switch, then bubbles to the button.
 ['theme-toggle', 'fs-minus', 'fs-plus', 'btn-menu', 'btn-toc'].forEach((id) => {
@@ -798,5 +797,5 @@ function haptic() {
   const l = document.createElement('label'); l.className = 'hz'; l.setAttribute('aria-hidden', 'true');
   const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; i.addEventListener('click', (e) => e.stopPropagation());
   l.appendChild(i); b.appendChild(l);
-  if (navigator.vibrate) b.addEventListener('click', () => navigator.vibrate(10));
+  if (navigator.vibrate) b.addEventListener('click', () => { if (!b.disabled) haptic(); });
 });

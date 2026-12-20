@@ -1,15 +1,14 @@
 {
-  "name": "leopard-reader",
+  "name": "biblioteca",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Offline EPUB reader with press-and-hold translation",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
   "dependencies": {
     "jszip": "^3.10.2"
-  }
+  },
+  "private": true
 }
