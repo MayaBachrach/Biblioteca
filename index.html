@@ -99,15 +99,16 @@
         <button data-layout="pages">Pages</button>
         <button data-layout="scroll">Scroll</button>
       </div>
-      <h4>Line spacing</h4>
-      <input type="range" id="lh" min="1.2" max="2.2" step="0.05">
-      <h4>Margins</h4>
-      <input type="range" id="mg" min="0" max="3" step="1">
-      <label class="check"><input type="checkbox" id="justify"> Justify text</label>
+      <h4>Reading</h4>
+      <div class="grp list">
+        <div class="li"><span>Line spacing</span><input type="range" id="lh" min="1.2" max="2.2" step="0.05" aria-label="Line spacing"></div>
+        <div class="li"><span>Margins</span><input type="range" id="mg" min="0" max="3" step="1" aria-label="Margins"></div>
+        <label class="li"><span>Justify text</span><input type="checkbox" id="justify" class="switch" role="switch"></label>
+      </div>
       <h4>Translation</h4>
-      <div class="two">
-        <label>Book language <select id="book-lang"></select></label>
-        <label>Translate into <select id="target-lang"></select></label>
+      <div class="grp list">
+        <label class="li"><span>Book language</span><select id="book-lang"></select></label>
+        <label class="li"><span>Translate into</span><select id="target-lang"></select></label>
       </div>
     </div>
   </aside>

@@ -38,7 +38,7 @@ const db = (() => {
 })();
 
 /* ---------- settings ---------- */
-const DEFAULTS = { theme: 'crimson', font: 'serif', fs: 21, lh: 1.6, mg: 1, layout: 'pages', justify: true };
+const DEFAULTS = { theme: 'crimson', font: 'serif', fs: 19, lh: 1.55, mg: 1, layout: 'pages', justify: true };
 const settings = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('biblioteca.settings') || '{}'));
 const saveSettings = () => localStorage.setItem('biblioteca.settings', JSON.stringify(settings));
 const FONTS = { serif: 'Georgia,"Iowan Old Style","Times New Roman",serif', sans: 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif', mono: 'ui-monospace,Menlo,Consolas,monospace' };
@@ -346,6 +346,7 @@ addEventListener('drop', (e) => { e.preventDefault(); dragDepth = 0; $('#drop').
    Reader
    ===================================================================== */
 const pager = $('#pager'), stage = $('#stage'), reader = $('#reader');
+let chromeTimer = 0;   // pending auto-hide of the bars; cancelled by any interaction
 
 async function openBook(id) {
   const rec = await db.get('books', id); if (!rec) return;
@@ -359,7 +360,7 @@ async function openBook(id) {
   buildToc(); applyLayout();
   await loadChapter(rec.progress?.spine || 0, rec.progress?.frac || 0);
   history.replaceState(null, '', '#read');
-  setTimeout(() => reader.classList.add('chrome-off'), 1600);
+  clearTimeout(chromeTimer); chromeTimer = setTimeout(() => { if ($('#scrim').hidden && $('#tr').hidden) reader.classList.add('chrome-off'); }, 1800);
 }
 async function closeBook() {
   await saveProgress(true); closeTr();
@@ -380,9 +381,8 @@ function applyLayout() {
   const scroll = settings.layout === 'scroll';
   pager.classList.toggle('scroll', scroll);
   const m = MARGINS[settings.mg];
-  stage.style.setProperty('--px', (scroll ? 0 : m) + 'px');
-  stage.style.setProperty('--pt', scroll ? '0px' : '70px'); stage.style.setProperty('--pb', scroll ? '0px' : '56px');
-  stage.style.padding = scroll ? `0 ${Math.max(m, 16)}px` : '';
+  stage.classList.toggle('is-scroll', scroll);
+  stage.style.setProperty('--px', Math.max(m, scroll ? 18 : 0) + 'px');   // top/bottom spacing (incl. safe areas) lives in CSS
   pager.style.setProperty('--bfont', FONTS[settings.font]);
   pager.style.setProperty('--fs', settings.fs + 'px');
   pager.style.setProperty('--lh', settings.lh);
@@ -428,7 +428,7 @@ async function loadChapter(index, where = 0) {
   const sample = pager.textContent.slice(0, 600);
   const rtlCount = (sample.match(/[\u0590-\u08FF]/g) || []).length, latin = (sample.match(/[A-Za-z]/g) || []).length;
   state.dir = rtlCount > latin ? 'rtl' : rtlCount === 0 && latin > 0 ? 'ltr' : ['he', 'ar', 'fa', 'ur'].includes(bookLang()) ? 'rtl' : 'ltr';
-  pager.dir = state.dir;
+  pager.dir = state.dir; pager.lang = bookLang();   // lang drives hyphenation
   if (isScroll()) {
     const b = document.createElement('button'); b.className = 'next-ch'; b.textContent = index < ep.spine.length - 1 ? 'Next chapter' : 'The end';
     b.disabled = index >= ep.spine.length - 1; b.onclick = () => loadChapter(index + 1, 0); pager.appendChild(b);
@@ -486,7 +486,7 @@ function markToc() {
 
 /* ---- input: tap / swipe / keys ---- */
 let down = null;
-stage.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId }; });
+stage.addEventListener('pointerdown', (e) => { clearTimeout(chromeTimer); down = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId }; });
 stage.addEventListener('pointerup', (e) => {
   if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y, d = down; down = null;
   if (getSelection().toString().length > 1) return;
@@ -505,7 +505,7 @@ function handleTap(e) {
   if (hit) { translateHit(hit); return; }
   const W = innerWidth, x = e.clientX;       // empty space: sides turn the page, centre toggles the bars
   if (!isScroll() && (x < W * 0.28 || x > W * 0.72)) { ((x < W * 0.28) === (state.dir === 'ltr')) ? prev() : next(); return; }
-  reader.classList.toggle('chrome-off');
+  clearTimeout(chromeTimer); reader.classList.toggle('chrome-off');
 }
 addEventListener('keydown', (e) => {
   if (reader.hidden || e.target.matches('input,select')) return;
@@ -592,7 +592,7 @@ const fmtBytes = (b) => (b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b /
 /* =====================================================================
    Sheets
    ===================================================================== */
-function openSheet(id) { closeSheets(); $('#scrim').hidden = false; $('#' + id).hidden = false; }
+function openSheet(id) { clearTimeout(chromeTimer); closeSheets(); $('#scrim').hidden = false; $('#' + id).hidden = false; }
 function closeSheets() { $('#scrim').hidden = true; $$('.sheet').forEach((s) => (s.hidden = true)); syncPromo(); }
 $('#scrim').addEventListener('click', closeSheets);
 $$('[data-close]').forEach((b) => b.addEventListener('click', closeSheets));
@@ -646,6 +646,11 @@ function renderPacks() {
   }
 }
 
+/* ---------- accessibility semantics ---------- */
+$$('.sheet').forEach((s) => { s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.setAttribute('aria-label', $('h3', s).textContent); });
+$('#tr').setAttribute('role', 'dialog'); $('#tr').setAttribute('aria-label', 'Translation');
+$('#toast').setAttribute('role', 'status'); $('#toast').setAttribute('aria-live', 'polite');
+
 /* ---------- boot ---------- */
 paintIcons();
 history.replaceState(null, '', location.pathname);
@@ -655,3 +660,10 @@ addEventListener('popstate', () => { if (!reader.hidden) closeBook(); });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   navigator.storage?.persist?.();
 })();
+
+// iOS-style slider fill: paint the filled part of the track from the current value
+function paintRange(el) { el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); }
+document.addEventListener('input', (e) => { if (e.target.matches('input[type=range]')) paintRange(e.target); });
+const paintAll = () => document.querySelectorAll('input[type=range]').forEach(paintRange);
+new MutationObserver(paintAll).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
+paintAll();
