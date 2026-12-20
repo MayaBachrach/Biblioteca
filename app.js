@@ -38,8 +38,10 @@ const db = (() => {
 })();
 
 /* ---------- settings ---------- */
-const DEFAULTS = { theme: 'crimson', font: 'serif', fs: 19, lh: 1.55, mg: 1, layout: 'pages', justify: true };
+const DEFAULTS = { theme: 'crimson', font: 'serif', fs: 19, lh: 1.55, mg: 1, layout: 'pages', align: 'justify' };
 const settings = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('biblioteca.settings') || '{}'));
+if ('justify' in settings) { settings.align = settings.justify === false ? 'left' : 'justify'; delete settings.justify; }
+settings.lh = DEFAULTS.lh; settings.mg = DEFAULTS.mg;
 const saveSettings = () => localStorage.setItem('biblioteca.settings', JSON.stringify(settings));
 const FONTS = { serif: 'Georgia,"Iowan Old Style","Times New Roman",serif', sans: 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif', mono: 'ui-monospace,Menlo,Consolas,monospace' };
 const MARGINS = [10, 26, 46, 72];
@@ -305,16 +307,16 @@ function coverColor(t) { let h = 0; for (const c of t) h = (h * 31 + c.charCodeA
 async function renderLibrary() {
   const books = (await db.all('books')).sort((a, b) => (b.opened || b.added) - (a.opened || a.added));
   const shelf = $('#shelf'); shelf.innerHTML = '';
-  $('#empty').hidden = books.length > 0; syncPromo();
+  $('#empty').hidden = books.length > 0; $('#btn-edit').hidden = !books.length; if (!books.length) setEditing(false); syncPromo();
   for (const b of books) {
     const el = document.createElement('div'); el.className = 'book'; el.tabIndex = 0;
     const pct = Math.round(((b.progress?.spine || 0) + (b.progress?.frac || 0)) / (b.nSpine || 1) * 100);
     el.innerHTML = `<div class="cover ${b.cover ? '' : 'fallback'}">${b.cover ? '' : `<span class="ft"></span><span class="fa"></span>`}</div>
-      <h3></h3><p></p><button class="del" aria-label="Remove book">${ico('trash')}</button>`;
-    $('h3', el).textContent = b.title; $('p', el).textContent = (pct ? pct + '% · ' : '') + (b.lang || '').toUpperCase() + (b.author ? ' · ' + b.author : '');
+      <h3></h3><p></p><button class="del" aria-label="Remove book"></button>`;
+    $('h3', el).textContent = b.title; $('p', el).textContent = [b.author, pct ? pct + '%' : ''].filter(Boolean).join(' · ');
     if (b.cover) { const im = new Image(); im.alt = ''; im.src = URL.createObjectURL(b.cover); $('.cover', el).prepend(im); }
     else { $('.ft', el).textContent = b.title; $('.fa', el).textContent = b.author || ''; $('.cover', el).style.setProperty('--cv', coverColor(b.title)); }
-    el.addEventListener('click', (ev) => { if (ev.target.closest('.del')) return; openBook(b.id); });
+    el.addEventListener('click', (ev) => { if (ev.target.closest('.del') || $('#library').classList.contains('editing')) return; openBook(b.id); });
     el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openBook(b.id); });
     $('.del', el).addEventListener('click', async () => { if (await ask('Remove book?', `“${b.title}” will be removed from this device. Your reading position is lost; the original file isn’t touched.`, 'Remove')) { await db.del('books', b.id); renderLibrary(); toast('Book removed'); } });
     shelf.appendChild(el);
@@ -386,12 +388,15 @@ function applyLayout() {
   pager.style.setProperty('--bfont', FONTS[settings.font]);
   pager.style.setProperty('--fs', settings.fs + 'px');
   pager.style.setProperty('--lh', settings.lh);
-  pager.style.setProperty('--ta', settings.justify ? 'justify' : 'start');
+  pager.style.setProperty('--ta', settings.align === 'left' ? 'start' : 'justify');
   measure();
 }
 function measure() {
   if (pager.classList.contains('scroll')) { pager.style.removeProperty('--cw'); state.pages = 1; return; }
-  const W = Math.floor(pager.clientWidth), H = Math.floor(pager.clientHeight);
+  const ex0 = parseFloat(stage.style.getPropertyValue('--ex')) || 0, lineH = settings.fs * settings.lh;
+  const base = Math.floor(pager.clientHeight) + ex0, ex = base - Math.floor(base / lineH) * lineH;
+  stage.style.setProperty('--ex', ex + 'px');
+  const W = Math.floor(pager.clientWidth), H = Math.floor(base - ex);
   const G = 48, cols = W >= 920 ? 2 : 1, cw = Math.floor((W - (cols - 1) * G) / cols);
   pager.style.setProperty('--cw', cw + 'px'); pager.style.setProperty('--cg', G + 'px'); pager.style.setProperty('--ph', H + 'px');
   state.gap = G; state.step = cols === 1 ? W + G : cols * cw + (cols - 1) * G + G;
@@ -459,9 +464,7 @@ let saveT;
 function updateStatus() {
   const n = state.epub.spine.length, f = frac();
   const overall = Math.min(1, (state.spine + (isScroll() ? f : state.pages > 1 ? (state.page + 1) / state.pages : 1)) / n);
-  $('#progress-fill').style.width = overall * 100 + '%'; $('#pct-label').textContent = Math.round(overall * 100) + '%';
-  const cur = [...state.epub.toc].reverse().find((t) => t.spine <= state.spine);
-  $('#pos-label').textContent = isScroll() ? (cur?.label || '') : `${state.page + 1} / ${state.pages}`;
+  $('#pos-label').textContent = isScroll() ? Math.round(overall * 100) + '%' : `Page ${state.page + 1} of ${state.pages}`;
   clearTimeout(saveT); saveT = setTimeout(saveProgress, 600);
 }
 async function saveProgress(now) {
@@ -601,7 +604,7 @@ $('#btn-aa').addEventListener('click', () => { syncAa(); openSheet('sheet-aa'); 
 for (const id of ['btn-packs', 'btn-packs2']) $('#' + id).addEventListener('click', () => { renderPacks(); openSheet('sheet-packs'); });
 
 function syncAa() {
-  $('#fs').value = settings.fs; $('#lh').value = settings.lh; $('#mg').value = settings.mg; $('#justify').checked = settings.justify;
+  $('#fs-val').textContent = settings.fs + ' pt'; $$('#aligns button').forEach((b) => b.classList.toggle('on', b.dataset.align === settings.align));
   $$('#themes button').forEach((b) => b.classList.toggle('on', b.dataset.theme === settings.theme));
   $$('#fonts button').forEach((b) => b.classList.toggle('on', b.dataset.font === settings.font));
   $$('#layouts button').forEach((b) => b.classList.toggle('on', b.dataset.layout === settings.layout));
@@ -609,12 +612,9 @@ function syncAa() {
   opt($('#book-lang'), bookLang()); opt($('#target-lang'), targetLang());
 }
 const upd = (k, v, relay = true) => { settings[k] = v; saveSettings(); if (relay && state.epub) relayout(); syncAa(); };
-$('#fs').addEventListener('input', (e) => upd('fs', +e.target.value));
-$('#fs-minus').addEventListener('click', () => upd('fs', Math.max(14, settings.fs - 2)));
-$('#fs-plus').addEventListener('click', () => upd('fs', Math.min(36, settings.fs + 2)));
-$('#lh').addEventListener('input', (e) => upd('lh', +e.target.value));
-$('#mg').addEventListener('input', (e) => upd('mg', +e.target.value));
-$('#justify').addEventListener('change', (e) => upd('justify', e.target.checked));
+$('#fs-minus').addEventListener('click', () => upd('fs', Math.max(13, settings.fs - 1)));
+$('#fs-plus').addEventListener('click', () => upd('fs', Math.min(34, settings.fs + 1)));
+$('#aligns').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) upd('align', b.dataset.align); });
 $('#themes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { upd('theme', b.dataset.theme, false); applyTheme(); } });
 $('#fonts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) upd('font', b.dataset.font); });
 $('#layouts').addEventListener('click', async (e) => {
@@ -631,8 +631,8 @@ function renderPacks() {
   for (const p of packs) {
     const row = document.createElement('div'); row.className = 'pack';
     const inst = Packs.installed.has(p.id);
-    row.innerHTML = `<div class="meta"><b>${esc(Packs.name(p.from))} → ${esc(Packs.name(p.to))}</b><span>${esc(Packs.native(p.from))} → ${esc(Packs.native(p.to))} · ${p.words.toLocaleString()} words · ${fmtBytes(p.bytes)}</span><div class="pr" hidden><i></i></div></div>
-      ${inst ? '<span class="ok">✓ Installed</span><button class="go ghost" data-act="rm">Remove</button>' : '<button class="go" data-act="dl">Get</button>'}`;
+    row.innerHTML = `<div class="meta"><b>${esc(Packs.name(p.from))} → ${esc(Packs.name(p.to))}</b><span>${p.words.toLocaleString()} words · ${fmtBytes(p.bytes)}</span><div class="pr" hidden><i></i></div></div>
+      ${inst ? '<button class="go ghost" data-act="rm">Remove</button>' : '<button class="go" data-act="dl">Get</button>'}`;
     row.addEventListener('click', async (e) => {
       const act = e.target.dataset?.act; if (!act) return;
       if (act === 'rm') { await Packs.remove(p.id); renderPacks(); }
@@ -661,9 +661,6 @@ addEventListener('popstate', () => { if (!reader.hidden) closeBook(); });
   navigator.storage?.persist?.();
 })();
 
-// iOS-style slider fill: paint the filled part of the track from the current value
-function paintRange(el) { el.style.setProperty('--p', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); }
-document.addEventListener('input', (e) => { if (e.target.matches('input[type=range]')) paintRange(e.target); });
-const paintAll = () => document.querySelectorAll('input[type=range]').forEach(paintRange);
-new MutationObserver(paintAll).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
-paintAll();
+
+function setEditing(on) { $('#library').classList.toggle('editing', on); $('#btn-edit').textContent = on ? 'Done' : 'Edit'; }
+$('#btn-edit').addEventListener('click', () => setEditing(!$('#library').classList.contains('editing')));

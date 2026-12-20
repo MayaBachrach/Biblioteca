@@ -20,6 +20,7 @@
   <!-- LIBRARY -->
   <section id="library">
     <header class="nav" id="lib-nav">
+      <button class="glass text-btn" id="btn-edit" hidden>Edit</button>
       <span class="nav-title">Biblioteca</span>
       <div class="glass pill-group">
         <button class="nav-btn" id="btn-packs" aria-label="Language packs"></button>
@@ -54,8 +55,6 @@
     <div id="stage"><div id="pager"></div></div>
     <footer class="bar bottom" id="bottombar">
       <span id="pos-label"></span>
-      <div class="progress"><i id="progress-fill"></i></div>
-      <span id="pct-label"></span>
     </footer>
   </section>
 
@@ -70,16 +69,15 @@
 
   <aside class="sheet" id="sheet-toc" hidden>
     <div class="sheet-head"><h3>Contents</h3><button class="done" data-close>Done</button></div>
-    <div class="sheet-body" id="toc-list"></div>
+    <div class="sheet-body"><div class="grp list" id="toc-list"></div></div>
   </aside>
 
   <aside class="sheet" id="sheet-aa" hidden>
     <div class="sheet-head"><h3>Appearance</h3><button class="done" data-close>Done</button></div>
     <div class="sheet-body">
-      <div class="row grp">
-        <button class="chip big" id="fs-minus" aria-label="Smaller text"><span style="font-size:.8em">A</span></button>
-        <input type="range" id="fs" min="14" max="36" step="1">
-        <button class="chip big" id="fs-plus" aria-label="Larger text"><span style="font-size:1.35em">A</span></button>
+      <div class="grp list">
+        <div class="li"><span>Text size</span><b class="val" id="fs-val"></b>
+          <div class="stepper"><button id="fs-minus" aria-label="Decrease text size">&minus;</button><button id="fs-plus" aria-label="Increase text size">+</button></div></div>
       </div>
       <h4>Theme</h4>
       <div class="themes" id="themes">
@@ -99,11 +97,10 @@
         <button data-layout="pages">Pages</button>
         <button data-layout="scroll">Scroll</button>
       </div>
-      <h4>Reading</h4>
-      <div class="grp list">
-        <div class="li"><span>Line spacing</span><input type="range" id="lh" min="1.2" max="2.2" step="0.05" aria-label="Line spacing"></div>
-        <div class="li"><span>Margins</span><input type="range" id="mg" min="0" max="3" step="1" aria-label="Margins"></div>
-        <label class="li"><span>Justify text</span><input type="checkbox" id="justify" class="switch" role="switch"></label>
+      <h4>Alignment</h4>
+      <div class="seg" id="aligns">
+        <button data-align="left">Left</button>
+        <button data-align="justify">Justified</button>
       </div>
       <h4>Translation</h4>
       <div class="grp list">
@@ -116,9 +113,9 @@
   <aside class="sheet" id="sheet-packs" hidden>
     <div class="sheet-head"><h3>Language packs</h3><button class="done" data-close>Done</button></div>
     <div class="sheet-body">
-      <p class="muted">Download a pack once and word translations work fully offline — no internet needed while reading.</p>
+      <p class="muted">Download once to translate words offline.</p>
       <div id="pack-list"></div>
-      <p class="muted small">Dictionary data from Wiktionary (CC BY-SA), via Wiktextract / Vuizur. Packs are stored on this device.</p>
+      <p class="muted small">Data from Wiktionary (CC BY-SA).</p>
     </div>
   </aside>
 
