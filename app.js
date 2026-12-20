@@ -695,12 +695,14 @@ $('#btn-toc').addEventListener('click', () => { openSheet('sheet-toc'); $('#toc-
 for (const id of ['btn-packs']) $('#' + id).addEventListener('click', () => { renderPacks(); syncAa(); openSheet('sheet-packs'); });
 
 function syncAa() {
-  $('#fs-minus').disabled = settings.fs <= 13; $('#fs-plus').disabled = settings.fs >= 34;
   { const t = $('#theme-toggle'); t.dataset.ico = activeTheme() === 'crimson' ? 'sun' : 'moon'; paintIcons(t.parentNode); }
 }
 const upd = (k, v, relay = true) => { settings[k] = v; saveSettings(); if (relay && state.epub) relayout(); syncAa(); };
-$('#fs-minus').addEventListener('click', () => upd('fs', Math.max(13, settings.fs - 1)));
-$('#fs-plus').addEventListener('click', () => upd('fs', Math.min(34, settings.fs + 1)));
+const FS_STEPS = [15, 17, 19, 22, 26, 30];
+$('#fs-cycle').addEventListener('click', () => {   // one tap = next size, wraps back to the smallest; the page itself is the feedback
+  const i = FS_STEPS.findIndex((v) => v > settings.fs);
+  upd('fs', i < 0 ? FS_STEPS[0] : FS_STEPS[i]);
+});
 $('#theme-toggle').addEventListener('click', (e) => {
   const swap = () => { upd('theme', activeTheme() === 'crimson' ? 'leopard' : 'crimson', false); applyTheme(); syncAa(); };
   if (!document.startViewTransition || reduced()) { document.documentElement.classList.add('theming'); swap(); setTimeout(() => document.documentElement.classList.remove('theming'), 400); return; }
@@ -792,7 +794,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function haptic() { if (!calm.matches) navigator.vibrate?.(12); }
 // Newer iOS only ticks when the finger itself lands on the switch (a scripted click() is ignored), so each
 // control gets an invisible label+switch laid over it: the touch toggles the native switch, then bubbles to the button.
-['theme-toggle', 'fs-minus', 'fs-plus', 'btn-menu', 'btn-toc'].forEach((id) => {
+['theme-toggle', 'fs-cycle', 'btn-menu', 'btn-toc'].forEach((id) => {
   const b = document.getElementById(id); if (!b) return;
   const l = document.createElement('label'); l.className = 'hz'; l.setAttribute('aria-hidden', 'true');
   const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; i.addEventListener('click', (e) => e.stopPropagation());

@@ -762,7 +762,7 @@ img{image-rendering:auto}
 /* invisible native switch over a control: the touch lands on it (iOS haptic), then the click reaches the button */
 .hz{position:absolute;inset:0;border-radius:inherit;opacity:.02;cursor:pointer;overflow:hidden;z-index:2}
 .hz input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
-#theme-toggle,#fs-minus,#fs-plus,#btn-menu,#btn-toc{position:relative}
+#theme-toggle,#fs-cycle,#btn-menu,#btn-toc{position:relative}
 #btn-menu{position:absolute}
 
 /* text size: small A− / large A+ (same pattern as Apple Books / Kindle), no separate glyph between */
@@ -813,3 +813,8 @@ button:disabled .hz{pointer-events:none}
 #library[data-lib=crimson],#library[data-lib=night]{--sg-in:rgba(255,255,255,.07);--sg-edge:rgba(255,255,255,.12)}
 #library[data-lib=leopard]{--sg-in:#fff;--sg-edge:rgba(0,0,0,.08)}
 #library[data-lib=paper]{--sg-in:#fbf7ee;--sg-edge:rgba(43,38,32,.1)}
+
+/* text size: one Aa button, each tap steps to the next size */
+#menu #fs-cycle{display:flex!important;flex-direction:row;align-items:baseline;justify-content:center;gap:1px;font-family:var(--serif);color:var(--fg)!important}
+#menu #fs-cycle i{font-style:normal;font-size:13px}#menu #fs-cycle b{font-weight:500;font-size:22px}
+#fs-cycle:active{background:rgba(128,128,128,.25)!important}
