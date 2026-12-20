@@ -598,3 +598,8 @@ body{background:var(--bg)!important;background-image:none!important}
 .large-title{margin-top:0}
 #btn-back{top:var(--safe-t)}
 .run-title{top:calc(var(--safe-t) + 11px)}
+
+/* full-height layers (see fitViewport) */
+html,body{height:var(--h,100%)}
+#app,#library,#reader{top:0;bottom:auto;height:var(--h,100%)}
+#library{padding-bottom:calc(var(--safe-b) + 40px)}

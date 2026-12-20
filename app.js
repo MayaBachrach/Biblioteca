@@ -5,6 +5,18 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 /* ---------- icons ---------- */
+/* iOS home-screen apps can report a viewport shorter than the screen, leaving a dead band at the bottom. Use the full height. */
+function fitViewport() {
+  let h = innerHeight;
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (standalone) {
+    const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
+    const full = innerWidth < innerHeight ? long : short;
+    if (full > h && full - h < 160) h = full;
+  }
+  document.documentElement.style.setProperty('--h', h + 'px');
+}
+fitViewport(); ['resize', 'orientationchange', 'pageshow'].forEach((ev) => addEventListener(ev, fitViewport));
 const ICONS = {
   back: '<path d="M15 5l-7 7 7 7"/>', list: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   aa: '<path d="M3 19l5-13 5 13M5 14h6"/><path d="M14 19l3.2-8 3.3 8M15.2 16h4.6"/>',
