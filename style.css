@@ -762,7 +762,7 @@ img{image-rendering:auto}
 /* invisible native switch over a control: the touch lands on it (iOS haptic), then the click reaches the button */
 .hz{position:absolute;inset:0;border-radius:inherit;opacity:.02;cursor:pointer;overflow:hidden;z-index:2}
 .hz input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
-#theme-toggle,#fs-cycle,#btn-menu,#btn-toc{position:relative}
+#theme-toggle,#fs-minus,#fs-plus,#btn-menu,#btn-toc{position:relative}
 #btn-menu{position:absolute}
 
 /* text size: small A− / large A+ (same pattern as Apple Books / Kindle), no separate glyph between */
@@ -815,9 +815,6 @@ button:disabled .hz{pointer-events:none}
 #library[data-lib=paper]{--sg-in:#fbf7ee;--sg-edge:rgba(43,38,32,.1)}
 
 /* text size: one Aa button, each tap steps to the next size */
-#menu #fs-cycle{display:flex!important;flex-direction:row;align-items:baseline;justify-content:center;gap:1px;font-family:var(--serif);color:var(--fg)!important}
-#menu #fs-cycle i{font-style:normal;font-size:13px}#menu #fs-cycle b{font-weight:500;font-size:22px}
-#fs-cycle:active{background:rgba(128,128,128,.25)!important}
 
 #library[data-lib=leopard],#library[data-lib=paper]{--ctl-fg:var(--accent)}
 
@@ -841,3 +838,9 @@ button:disabled .hz{pointer-events:none}
 .sheet #toc-list a:nth-child(10),.sheet #pack-list>:nth-child(10){animation-delay:400ms}
 .sheet #toc-list a:nth-child(11),.sheet #pack-list>:nth-child(11){animation-delay:428ms}
 .sheet #toc-list a:nth-child(12),.sheet #pack-list>:nth-child(12){animation-delay:456ms}
+
+/* text size: "Aa" with a small − / + at its upper right, same colour as the letters */
+#menu .az{display:grid!important;place-items:center;font-family:var(--serif);color:var(--fg)!important}
+#menu .az span{font:500 19px/1 var(--serif);grid-area:1/1;transform:translate(-4px,2px)}
+#menu .az sup{grid-area:1/1;justify-self:end;align-self:start;margin:8px 4px 0 0;font:700 16px/1 var(--ui);color:inherit}
+#menu .az:disabled{opacity:.3}
