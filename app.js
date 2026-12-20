@@ -66,17 +66,14 @@ const saveSettings = () => localStorage.setItem('biblioteca.settings', JSON.stri
 const FONTS = { serif: 'Georgia,"Iowan Old Style","Times New Roman",serif', sans: 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif', mono: 'ui-monospace,Menlo,Consolas,monospace' };
 const MARGINS = [10, 26, 46, 72];
 
-const darkMQ = matchMedia('(prefers-color-scheme: dark)');
-const sysTheme = () => (darkMQ.matches ? 'crimson' : 'leopard');
-// The app (library) follows the device; the book itself uses the theme picked in its Appearance menu.
-const activeTheme = () => (!$('#reader').hidden && settings.theme !== 'auto' ? settings.theme : sysTheme());
+// The library is always dark;  the book itself uses the theme picked in its Appearance menu.
+const activeTheme = () => (!$('#reader').hidden && settings.theme !== 'auto' ? settings.theme : 'crimson');
 function applyTheme() {
   const t = activeTheme();
   document.documentElement.dataset.theme = t;
-  $('#library').dataset.lib = sysTheme();
+  $('#library').dataset.lib = 'crimson';
   $('meta[name=theme-color]').content = { night: '#000', crimson: '#0b0b0c', paper: '#f4eee2', leopard: '#f2f2f7' }[t] || '#000';
 }
-darkMQ.addEventListener('change', applyTheme);
 applyTheme();
 
 /* ---------- in-app confirm dialog (native confirm() is blocked in sandboxed frames) ---------- */
