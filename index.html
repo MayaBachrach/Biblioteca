@@ -54,7 +54,8 @@
     <button class="glass round-btn" id="btn-menu" aria-label="Menu" aria-haspopup="true" data-ico="list"></button>
     <nav class="menu" id="menu" hidden>
       <button id="btn-toc"><span data-ico="list"></span>Contents<em id="menu-pct"></em></button>
-      <button id="btn-aa"><span data-ico="aa"></span>Appearance</button>
+      <div class="mrow" id="size-row"><button id="fs-minus" aria-label="Smaller text">&minus;</button><span>Text size</span><button id="fs-plus" aria-label="Larger text">+</button></div>
+      <div class="mrow seg-row" id="themes"><button data-theme="leopard">Light</button><button data-theme="crimson">Dark</button></div>
       <button id="btn-packs2"><span data-ico="globe"></span>Language packs</button>
     </nav>
   </section>
@@ -71,20 +72,6 @@
   <aside class="sheet" id="sheet-toc" hidden>
     <div class="sheet-head"><h3>Contents</h3><button class="done" data-close aria-label="Close"></button></div>
     <div class="sheet-body"><div class="grp list" id="toc-list"></div></div>
-  </aside>
-
-  <aside class="sheet" id="sheet-aa" hidden>
-    <div class="sheet-head"><h3>Appearance</h3><button class="done" data-close aria-label="Close"></button></div>
-    <div class="sheet-body">
-      <div class="grp list">
-        <div class="li"><span>Text size</span><b class="val" id="fs-val"></b>
-          <div class="stepper"><button id="fs-minus" aria-label="Decrease text size">&minus;</button><button id="fs-plus" aria-label="Increase text size">+</button></div></div>
-      </div>
-      <div class="themes pair" id="themes">
-        <button data-theme="leopard"><i></i>Light</button>
-        <button data-theme="crimson"><i></i>Dark</button>
-      </div>
-    </div>
   </aside>
 
   <aside class="sheet" id="sheet-packs" hidden>

@@ -646,3 +646,25 @@ html,body{height:var(--h,100%)}
 .book .del,.book:hover .del,.book:focus-within .del{opacity:0!important;transform:scale(.3)!important;pointer-events:none!important}
 @media (hover:none){.book .del{opacity:0!important}}
 #library.editing .book .del,#library.editing .book:hover .del,#library.editing .book:focus-within .del{opacity:1!important;transform:scale(1)!important;pointer-events:auto!important}
+
+/* controls live right in the menu (no sub-menu) */
+.menu .mrow{display:flex;align-items:center;min-width:238px;height:46px;border-radius:99px;box-shadow:0 10px 30px -12px rgba(0,0,0,.5),inset 0 .5px 0 rgba(255,255,255,.18);animation:pillin .34s var(--spring) backwards}
+.menu .mrow>button{height:46px;border:0;background:none;color:inherit;font:400 24px/1 var(--ui);box-shadow:none!important;min-width:0;width:auto;padding:0;border-radius:99px;animation:none}
+#size-row{justify-content:space-between;font:500 16px var(--ui)}
+#size-row>button{width:62px;height:46px;display:grid;place-items:center}
+#size-row>span{font:500 16px var(--ui);letter-spacing:-.01em}
+.seg-row{padding:4px;gap:4px}
+.seg-row>button{flex:1;height:38px!important;font:500 15px var(--ui)!important;transition:background-color .25s,color .25s}
+:root[data-theme=crimson] .menu .mrow{background:#34343a;color:#f2f2f3}
+:root[data-theme=crimson] .seg-row>button.on{background:#f4f4f6;color:#111}
+:root[data-theme=leopard] .menu .mrow{background:#fff;color:#111;box-shadow:0 10px 30px -14px rgba(0,0,0,.35),inset 0 0 0 .5px rgba(0,0,0,.06)}
+:root[data-theme=leopard] .seg-row>button.on{background:#1c1c1e;color:#fff}
+.menu .mrow:nth-child(2){animation-delay:.04s}.menu .mrow:nth-child(3){animation-delay:.08s}.menu button:last-child{animation-delay:.12s}
+.menu>.mrow>button:active{background:rgba(128,128,128,.25)}
+.menu .mrow>button{background:transparent!important;color:inherit!important;min-width:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;font-weight:400}
+#size-row>button{width:64px!important;font-size:26px!important}
+.seg-row>button{height:38px!important;font:500 15px var(--ui)!important;font-weight:500!important}
+:root[data-theme=crimson] .menu .seg-row>button.on{background:#f4f4f6!important;color:#111!important}
+:root[data-theme=leopard] .menu .seg-row>button.on{background:#1c1c1e!important;color:#fff!important}
+.menu .mrow>button:active{background:rgba(128,128,128,.28)!important}
+.seg-row>button{justify-content:center;text-align:center;display:flex!important;align-items:center}

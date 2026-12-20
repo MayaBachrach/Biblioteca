@@ -667,11 +667,9 @@ function closeSheets(now) {
 $('#scrim').addEventListener('click', () => closeSheets());
 $$('[data-close]').forEach((b) => b.addEventListener('click', () => closeSheets()));
 $('#btn-toc').addEventListener('click', () => { openSheet('sheet-toc'); $('#toc-list a.cur')?.scrollIntoView({ block: 'center' }); });
-$('#btn-aa').addEventListener('click', () => { syncAa(); openSheet('sheet-aa'); });
 for (const id of ['btn-packs', 'btn-packs2']) $('#' + id).addEventListener('click', () => { renderPacks(); syncAa(); openSheet('sheet-packs'); });
 
 function syncAa() {
-  $('#fs-val').textContent = settings.fs + ' pt';
   $$('#themes button').forEach((b) => b.classList.toggle('on', b.dataset.theme === (settings.theme === 'auto' ? sysTheme() : settings.theme)));
   const langs = Packs.langs(), opt = (sel, val) => (sel.innerHTML = langs.map((c) => `<option value="${c}">${esc(Packs.name(c))}</option>`).join(''), (sel.value = val));
   opt($('#book-lang'), bookLang()); opt($('#target-lang'), targetLang());
@@ -725,5 +723,5 @@ function setEditing(on) { $('#library').classList.toggle('editing', on); $('#btn
 $('#btn-edit').addEventListener('click', () => setEditing(!$('#library').classList.contains('editing')));
 
 /* reader menu (floating glass popover, like Apple Books) */
-$('#btn-menu').addEventListener('click', () => { clearTimeout(chromeTimer); $('#menu').hidden = !$('#menu').hidden; });
-$('#menu').addEventListener('click', () => { $('#menu').hidden = true; });
+$('#btn-menu').addEventListener('click', () => { clearTimeout(chromeTimer); syncAa(); $('#menu').hidden = !$('#menu').hidden; });
+$('#menu').addEventListener('click', (e) => { if (e.target.closest('#btn-toc, #btn-packs2')) $('#menu').hidden = true; });
