@@ -248,3 +248,5 @@ body,button,label,a{touch-action:manipulation}
 [data-theme=crimson] .book p{color:rgba(255,230,222,.72);text-shadow:0 1px 6px rgba(0,0,0,.7)}
 [data-theme=crimson] .large-title{text-shadow:0 2px 18px rgba(0,0,0,.55)}
 .promo{background:linear-gradient(95deg,rgba(8,0,2,.78) 0%,rgba(8,0,2,.35) 60%,rgba(8,0,2,0) 100%),url(img/stripes.jpg) center/cover}
+[data-theme=crimson] .empty h2{text-shadow:0 2px 14px rgba(0,0,0,.8)}
+[data-theme=crimson] .empty p{color:rgba(255,236,230,.9);text-shadow:0 1px 10px rgba(0,0,0,.85)}
