@@ -547,7 +547,7 @@ stage.addEventListener('pointerdown', (e) => {
   lpT = setTimeout(() => {   // press and hold on a word: translate it
     if (!down || down.fired) return;
     const hit = wordAt(down.x, down.y);
-    if (hit) { down.fired = true; translateHit(hit); navigator.vibrate?.(10); }
+    if (hit) { down.fired = true; translateHit(hit); haptic(); }
   }, 240);   // iOS default is 500ms; taps rarely exceed ~150ms, so 240 is quick yet safe
 });
 stage.addEventListener('pointermove', (e) => {
@@ -764,3 +764,19 @@ function armHide(ms = 3500) {
     setMenu(false); reader.classList.add('chrome-off');
   }, ms);
 }
+
+// Haptics: Android uses the Vibration API; iOS Safari has none, but toggling a native
+// <input type=checkbox switch> (iOS 17.4+) makes the system play its light tick.
+const hapticEl = (() => {
+  const l = document.createElement('label'); l.setAttribute('aria-hidden', 'true');
+  l.style.cssText = 'position:fixed;left:-99px;top:-99px;width:1px;height:1px;opacity:0;pointer-events:none';
+  const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; l.appendChild(i);
+  document.body.appendChild(l); return l;
+})();
+function haptic() {
+  if (navigator.vibrate) { navigator.vibrate(12); return; }
+  try { hapticEl.click(); } catch {}
+}
+$('#theme-toggle').addEventListener('click', () => haptic());
+$('#fs-minus').addEventListener('click', () => haptic());
+$('#fs-plus').addEventListener('click', () => haptic());
