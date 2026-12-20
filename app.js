@@ -551,7 +551,7 @@ stage.addEventListener('pointerdown', (e) => {
   lpT = setTimeout(() => {   // press and hold on a word: translate it
     if (!down || down.fired) return;
     const hit = wordAt(down.x, down.y);
-    if (hit) { down.fired = true; holdWasOff = reader.classList.contains('chrome-off'); clearTimeout(chromeTimer); reader.classList.remove('chrome-off'); translateHit(hit); haptic(); }
+    if (hit) { down.fired = true; translateHit(hit); haptic(); }
   }, 240);   // iOS default is 500ms; taps rarely exceed ~150ms, so 240 is quick yet safe
 });
 stage.addEventListener('pointermove', (e) => {
@@ -625,10 +625,9 @@ function clearHighlight() { window.CSS?.highlights?.delete('tapped'); }
 
 /* ---- translation card ---- */
 const tr = $('#tr'), trBody = $('#tr-body');
-let trOut = 0, holdWasOff = false;
+let trOut = 0;
 function closeTr() {
   state.tapped = null; clearHighlight();
-  if (holdWasOff) { holdWasOff = false; armHide(700); }   // bars that appeared for the hold leave again
   if (tr.hidden) return;
   clearTimeout(trOut); tr.classList.add('out');
   trOut = setTimeout(() => { tr.hidden = true; tr.classList.remove('out'); }, reduced() ? 0 : 240);
