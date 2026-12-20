@@ -536,9 +536,23 @@ function markToc() {
 
 /* ---- input: tap / swipe / keys ---- */
 let down = null;
-stage.addEventListener('pointerdown', (e) => { clearTimeout(chromeTimer); $('#menu').hidden = true; down = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId }; });
+let lpT = 0;
+stage.addEventListener('pointerdown', (e) => {
+  clearTimeout(chromeTimer); $('#menu').hidden = true; down = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, fired: false };
+  clearTimeout(lpT);
+  lpT = setTimeout(() => {   // press and hold on a word: translate it
+    if (!down || down.fired) return;
+    const hit = wordAt(down.x, down.y);
+    if (hit) { down.fired = true; translateHit(hit); navigator.vibrate?.(10); }
+  }, 360);
+});
+stage.addEventListener('pointermove', (e) => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) clearTimeout(lpT); });
+stage.addEventListener('pointercancel', () => { clearTimeout(lpT); down = null; });
+stage.addEventListener('contextmenu', (e) => e.preventDefault());
 stage.addEventListener('pointerup', (e) => {
+  clearTimeout(lpT);
   if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y, d = down; down = null;
+  if (d.fired) return;
   if (getSelection().toString().length > 1) return;
   if (!isScroll() && Math.abs(dx) > 50 && Math.abs(dy) < 70 && Date.now() - d.t < 700) { (dx < 0) === (state.dir === 'ltr') ? next() : prev(); return; }
   if (Math.hypot(dx, dy) < 10) handleTap(e);
@@ -550,11 +564,9 @@ function handleTap(e) {
     if (sp === state.spine && fr) { const el = pager.querySelector(`[id="${CSS.escape(fr)}"]`); if (el) { isScroll() ? el.scrollIntoView() : gotoPage(pageOfEl(el)); return; } }
     loadChapter(sp, { frag: fr }); return;
   }
-  if (!$('#tr').hidden) { const hit = wordAt(e.clientX, e.clientY); if (!hit) { closeTr(); return; } }
-  const hit = wordAt(e.clientX, e.clientY);
-  if (hit) { translateHit(hit); return; }
-  const W = innerWidth, x = e.clientX;       // empty space: sides turn the page, centre toggles the bars
-  if (!isScroll() && (x < W * 0.28 || x > W * 0.72)) { ((x < W * 0.28) === (state.dir === 'ltr')) ? prev() : next(); return; }
+  if (!$('#tr').hidden) { closeTr(); return; }
+  const W = innerWidth, x = e.clientX;       // edges turn the page, anywhere else toggles menu + page number
+  if (!isScroll() && (x < W * 0.22 || x > W * 0.78)) { ((x < W * 0.22) === (state.dir === 'ltr')) ? prev() : next(); return; }
   clearTimeout(chromeTimer); reader.classList.toggle('chrome-off');
 }
 addEventListener('keydown', (e) => {
