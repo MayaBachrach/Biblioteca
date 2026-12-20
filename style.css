@@ -883,7 +883,7 @@ html.vt-close::view-transition-new(root){z-index:1}
   background:linear-gradient(140deg,rgba(255,255,255,.24) 0%,rgba(255,255,255,0) 45%,rgba(255,255,255,.12) 100%),linear-gradient(rgba(0,0,0,.06),rgba(0,0,0,.06)),url(img/stripes.jpg)!important;background-repeat:no-repeat!important;background-origin:border-box!important;background-size:auto,auto,var(--zs,cover)!important;background-position:0 0,0 0,var(--zx,50%) var(--zy,50%)!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.34),inset 2px 3px 5px -1px rgba(255,255,255,.55),inset -2px -3px 6px -2px rgba(255,255,255,.22),inset 0 -10px 16px -10px rgba(255,255,255,.2),0 0 0 .5px rgba(0,0,0,.5),0 18px 32px -8px rgba(0,0,0,.9),0 4px 8px rgba(0,0,0,.5)!important}
 /* the active control glows red, like the amber glass in the reference */
-:root[data-theme] #btn-menu.open{background:linear-gradient(140deg,rgba(255,120,110,.55),rgba(200,20,6,.25) 60%,rgba(255,150,130,.35))!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 2px 3px 5px -1px rgba(255,255,255,.7),0 0 26px 2px rgba(200,20,6,.45),0 12px 24px -10px rgba(120,10,0,.6)!important}
+:root[data-theme] #btn-menu.open{box-shadow:inset 0 0 0 1.5px rgba(255,85,70,.95),inset 2px 3px 5px -1px rgba(255,255,255,.5),0 0 16px 0 rgba(255,40,25,.5),0 14px 26px -10px rgba(0,0,0,.6)!important}
 /* diagonal specular streak */
 .pill-group::after,.text-btn::after,#btn-back::after,#btn-menu::after,#menu::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 28%,rgba(255,255,255,.28) 40%,transparent 52%);mix-blend-mode:soft-light}
 #menu>button,.pill-group>.nav-btn{background:transparent!important;box-shadow:none!important}

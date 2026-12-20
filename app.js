@@ -834,10 +834,14 @@ function haptic() { if (!calm.matches) navigator.vibrate?.(12); }
   function paint() {
     const W = innerWidth, H = innerHeight, k = Math.max(W / iw, H / ih), sw = iw * k, sh = ih * k;
     const ox = (W - sw) / 2, oy = (H - sh) / 2;
+    // In the book there is no zebra behind the controls, so every control looks at the same patch of zebra the library's
+    // top-right pill sits on: all glass is equally bright, inside and outside the book.
+    const inBook = !document.getElementById('reader').hidden, refL = W - 16 - 98, refT = 8;
     document.querySelectorAll(SEL).forEach((el) => {
       const r = el.getBoundingClientRect(); if (!r.width) return;
+      const L = inBook ? refL : r.left, T = inBook ? refT : r.top;
       el.style.setProperty('--zs', `${sw}px ${sh}px`);
-      el.style.setProperty('--zx', `${ox - r.left}px`); el.style.setProperty('--zy', `${oy - r.top}px`);
+      el.style.setProperty('--zx', `${ox - L}px`); el.style.setProperty('--zy', `${oy - T}px`);
     });
   }
   function loop() { paint(); raf = performance.now() < until ? requestAnimationFrame(loop) : 0; }
