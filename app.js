@@ -548,7 +548,7 @@ stage.addEventListener('pointerdown', (e) => {
     if (!down || down.fired) return;
     const hit = wordAt(down.x, down.y);
     if (hit) { down.fired = true; translateHit(hit); navigator.vibrate?.(10); }
-  }, 360);
+  }, 240);   // iOS default is 500ms; taps rarely exceed ~150ms, so 240 is quick yet safe
 });
 stage.addEventListener('pointermove', (e) => {
   if (!down) return; const far = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10;
