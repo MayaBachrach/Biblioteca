@@ -3,6 +3,7 @@
 // usage: node tools/build-packs.mjs [es fr de ...]
 import fs from 'node:fs';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -71,7 +72,7 @@ function save(from, to, defs, idx) {
   fs.writeFileSync(path.join(outDir, `${id}.json`), json);
   const gz = { length: json.length }; // size shown to the user = bytes downloaded (servers usually gzip on the fly)
   manifest.packs = manifest.packs.filter((p) => p.id !== id);
-  manifest.packs.push({ id, from, to, words: Object.keys(idx).length, bytes: gz.length, raw: json.length });
+  manifest.packs.push({ id, from, to, words: Object.keys(idx).length, bytes: gz.length, raw: json.length, rev: crypto.createHash('sha1').update(json).digest('hex').slice(0, 10) });
   console.log(id.padEnd(7), String(Object.keys(idx).length).padStart(7), 'forms', (gz.length / 1e6).toFixed(2), 'MB gz');
 }
 

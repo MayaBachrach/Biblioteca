@@ -29,7 +29,7 @@ const ICONS = {
   trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
 };
 const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
-function paintIcons(root = document) { $$('[data-ico]', root).forEach((e) => { e.innerHTML = ico(e.dataset.ico); }); }
+function paintIcons(root = document) { $$('[data-ico]', root).forEach((e) => { const hz = e.querySelector(':scope > .hz'); e.innerHTML = ico(e.dataset.ico); if (hz) e.appendChild(hz); }); }
 $('#btn-packs').innerHTML = ico('globe');
 $('#library').addEventListener('scroll', (e) => $('#lib-nav').classList.toggle('scrolled', e.target.scrollTop > 34), { passive: true });
 const syncPromo = () => {};
@@ -258,6 +258,15 @@ const Packs = {
       this.manifest = await res.json(); localStorage.setItem('biblioteca.manifest', JSON.stringify(this.manifest));
     } catch { try { this.manifest = JSON.parse(localStorage.getItem('biblioteca.manifest')); } catch {} }
     this.manifest ||= { packs: [], langs: {} };
+    this.refresh();
+  },
+  async refresh() {   // quietly pick up improved dictionaries for packs already installed
+    for (const id of [...this.installed]) {
+      try {
+        const rec = await db.get('packs', id), info = this.manifest.packs.find((p) => p.id === id);
+        if (rec && info?.rev && rec.rev !== info.rev) await this.download(id);
+      } catch {}
+    }
   },
   name(code) { return this.manifest?.langs?.[code]?.[0] || { en: 'English', he: 'Hebrew' }[code] || code; },
   native(code) { return this.manifest?.langs?.[code]?.[1] || { en: 'English', he: 'עברית' }[code] || code; },
@@ -269,7 +278,7 @@ const Packs = {
     for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; onProgress?.(Math.min(1, got / total)); }
     const buf = await new Blob(chunks).arrayBuffer();
     await this.parse(buf); // validate before saving
-    await db.put('packs', { id, data: buf, saved: Date.now() });
+    await db.put('packs', { id, data: buf, saved: Date.now(), rev: info.rev });
     this.installed.add(id); this.loaded.delete(id);
   },
   async parse(buf) {
@@ -781,6 +790,12 @@ function haptic() {
   if (navigator.vibrate) { navigator.vibrate(12); return; }
   try { hapticEl.click(); } catch {}
 }
-$('#theme-toggle').addEventListener('click', () => haptic());
-$('#fs-minus').addEventListener('click', () => haptic());
-$('#fs-plus').addEventListener('click', () => haptic());
+// Newer iOS only ticks when the finger itself lands on the switch (a scripted click() is ignored), so each
+// control gets an invisible label+switch laid over it: the touch toggles the native switch, then bubbles to the button.
+['theme-toggle', 'fs-minus', 'fs-plus', 'btn-menu', 'btn-toc'].forEach((id) => {
+  const b = document.getElementById(id); if (!b) return;
+  const l = document.createElement('label'); l.className = 'hz'; l.setAttribute('aria-hidden', 'true');
+  const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; i.addEventListener('click', (e) => e.stopPropagation());
+  l.appendChild(i); b.appendChild(l);
+  if (navigator.vibrate) b.addEventListener('click', () => navigator.vibrate(10));
+});

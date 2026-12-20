@@ -758,3 +758,9 @@ img{image-rendering:auto}
 .empty-cta{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 28px;border-radius:99px;background:var(--accent);color:#fff;font:600 16px var(--ui);cursor:pointer;transition:transform .38s var(--spring),opacity .2s}
 .empty-cta:active{transform:scale(.94)}
 .nav{padding-left:max(16px,calc((100% - 1000px)/2 + 22px));padding-right:max(16px,calc((100% - 1000px)/2 + 22px))}
+
+/* invisible native switch over a control: the touch lands on it (iOS haptic), then the click reaches the button */
+.hz{position:absolute;inset:0;border-radius:inherit;opacity:.02;cursor:pointer;overflow:hidden;z-index:2}
+.hz input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+#theme-toggle,#fs-minus,#fs-plus,#btn-menu,#btn-toc{position:relative}
+#btn-menu{position:absolute}
