@@ -365,11 +365,11 @@ async function openBook(id) {
   state.rec = rec; rec.opened = Date.now();
   if (!rec.lang) rec.lang = state.epub.lang || 'en';
   $('#toast').hidden = true; $('#library').hidden = true; reader.hidden = false; applyTheme(); reader.classList.remove('chrome-off');
-  $('#book-title').textContent = rec.title;
+  $('#book-title').textContent = rec.title; $('#menu').hidden = true;
   buildToc(); applyLayout();
   await loadChapter(rec.progress?.spine || 0, rec.progress?.frac || 0);
   history.replaceState(null, '', '#read');
-  clearTimeout(chromeTimer); chromeTimer = setTimeout(() => { if ($('#scrim').hidden && $('#tr').hidden) reader.classList.add('chrome-off'); }, 1800);
+  clearTimeout(chromeTimer); chromeTimer = setTimeout(() => { if ($('#scrim').hidden && $('#tr').hidden && $('#menu').hidden) reader.classList.add('chrome-off'); }, 1800);
 }
 async function closeBook() {
   await saveProgress(true); closeTr();
@@ -472,6 +472,8 @@ function updateStatus() {
   const n = state.epub.spine.length, f = frac();
   const overall = Math.min(1, (state.spine + (isScroll() ? f : state.pages > 1 ? (state.page + 1) / state.pages : 1)) / n);
   $('#pos-label').textContent = isScroll() ? Math.round(overall * 100) + '%' : `Page ${state.page + 1} of ${state.pages}`;
+  const cur = [...state.epub.toc].reverse().find((t) => t.spine <= state.spine);
+  $('#book-title').textContent = cur?.label || state.rec.title;
   clearTimeout(saveT); saveT = setTimeout(saveProgress, 600);
 }
 async function saveProgress(now) {
@@ -496,7 +498,7 @@ function markToc() {
 
 /* ---- input: tap / swipe / keys ---- */
 let down = null;
-stage.addEventListener('pointerdown', (e) => { clearTimeout(chromeTimer); down = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId }; });
+stage.addEventListener('pointerdown', (e) => { clearTimeout(chromeTimer); $('#menu').hidden = true; down = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId }; });
 stage.addEventListener('pointerup', (e) => {
   if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y, d = down; down = null;
   if (getSelection().toString().length > 1) return;
@@ -671,3 +673,7 @@ addEventListener('popstate', () => { if (!reader.hidden) closeBook(); });
 
 function setEditing(on) { $('#library').classList.toggle('editing', on); $('#btn-edit').textContent = on ? 'Done' : 'Edit'; }
 $('#btn-edit').addEventListener('click', () => setEditing(!$('#library').classList.contains('editing')));
+
+/* reader menu (floating glass popover, like Apple Books) */
+$('#btn-menu').addEventListener('click', () => { clearTimeout(chromeTimer); $('#menu').hidden = !$('#menu').hidden; });
+$('#menu').addEventListener('click', () => { $('#menu').hidden = true; });

@@ -44,18 +44,19 @@
   <!-- READER -->
   <section id="reader" hidden>
     <header class="bar top" id="topbar">
-      <button class="glass round-btn" id="btn-back" aria-label="Back to library" data-ico="back"></button>
-      <div class="bar-title" id="book-title"></div>
-      <div class="glass pill-group">
-        <button class="nav-btn" id="btn-toc" aria-label="Contents" data-ico="list"></button>
-        <button class="nav-btn" id="btn-aa" aria-label="Appearance" data-ico="aa"></button>
-        <button class="nav-btn" id="btn-packs2" aria-label="Language packs" data-ico="globe"></button>
-      </div>
+      <button class="glass round-btn" id="btn-back" aria-label="Close book" data-ico="close"></button>
     </header>
+    <div class="run-title" id="book-title"></div>
     <div id="stage"><div id="pager"></div></div>
     <footer class="bar bottom" id="bottombar">
       <span id="pos-label"></span>
     </footer>
+    <button class="glass round-btn" id="btn-menu" aria-label="Menu" aria-haspopup="true" data-ico="list"></button>
+    <nav class="menu" id="menu" hidden>
+      <button id="btn-toc"><span data-ico="list"></span>Contents</button>
+      <button id="btn-aa"><span data-ico="aa"></span>Appearance</button>
+      <button id="btn-packs2"><span data-ico="globe"></span>Language packs</button>
+    </nav>
   </section>
 
   <!-- TRANSLATION SHEET -->
