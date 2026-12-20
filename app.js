@@ -71,6 +71,7 @@ const activeTheme = () => (!$('#reader').hidden && settings.theme !== 'auto' ? s
 function applyTheme() {
   const t = activeTheme();
   document.documentElement.dataset.theme = t;
+  $('#library').dataset.lib = sysTheme();
   $('meta[name=theme-color]').content = { night: '#000', crimson: '#0b0b0c', paper: '#f4eee2', leopard: '#f2f2f7' }[t] || '#000';
 }
 darkMQ.addEventListener('change', applyTheme);
@@ -392,20 +393,23 @@ function flip(from) {   // transform that makes a full-screen layer look like th
 }
 async function openBook(id, fromEl) {
   const rec = await db.get('books', id); if (!rec) return;
+  // react instantly: the page grows out of the cover right away while the book parses behind it
+  $('#toast').hidden = true; reader.classList.remove('chrome-off'); setMenu(false);
+  $('#book-title').textContent = rec.title; $('#pos-label').textContent = '';
+  pager.innerHTML = ''; reader.style.opacity = ''; reader.hidden = false; applyTheme();
+  if (fromEl && !reduced()) { const a = reader.animate([{ transform: flip(fromEl), opacity: .15, borderRadius: '14px' }, { transform: 'none', opacity: 1, borderRadius: '0px' }], { duration: 480, easing: ease }); a.onfinish = () => ($('#library').hidden = true); }
+  else $('#library').hidden = true;
   try {
     state.epub?.destroy(); state.epub = await Epub.open(rec.data);
-  } catch (e) { toast('Could not open book: ' + e.message, 4000); return; }
+  } catch (e) {
+    reader.hidden = true; $('#library').hidden = false; applyTheme(); toast('Could not open book: ' + e.message, 4000); return;
+  }
   state.rec = rec; rec.opened = Date.now();
   if (!rec.lang) rec.lang = state.epub.lang || 'en';
-  $('#toast').hidden = true; reader.style.opacity = 0; reader.hidden = false; applyTheme(); reader.classList.remove('chrome-off');
-  $('#book-title').textContent = rec.title; setMenu(false);
   buildToc(); applyLayout();
   await loadChapter(rec.progress?.spine || 0, rec.progress?.frac || 0);
-  reader.style.opacity = '';
-  if (fromEl && !reduced()) { const a = reader.animate([{ transform: flip(fromEl), opacity: .15, borderRadius: '14px' }, { transform: 'none', opacity: 1, borderRadius: '0px' }], { duration: 520, easing: ease }); a.onfinish = () => ($('#library').hidden = true); }
-  else $('#library').hidden = true;
   history.replaceState(null, '', '#read');
-  setTimeout(offerPack, 900);
+  setTimeout(offerPack, 1100);
   armHide(2600);
 }
 async function closeBook() {
@@ -547,7 +551,7 @@ stage.addEventListener('pointerdown', (e) => {
   lpT = setTimeout(() => {   // press and hold on a word: translate it
     if (!down || down.fired) return;
     const hit = wordAt(down.x, down.y);
-    if (hit) { down.fired = true; translateHit(hit); haptic(); }
+    if (hit) { down.fired = true; holdWasOff = reader.classList.contains('chrome-off'); clearTimeout(chromeTimer); reader.classList.remove('chrome-off'); translateHit(hit); haptic(); }
   }, 240);   // iOS default is 500ms; taps rarely exceed ~150ms, so 240 is quick yet safe
 });
 stage.addEventListener('pointermove', (e) => {
@@ -621,9 +625,10 @@ function clearHighlight() { window.CSS?.highlights?.delete('tapped'); }
 
 /* ---- translation card ---- */
 const tr = $('#tr'), trBody = $('#tr-body');
-let trOut = 0;
+let trOut = 0, holdWasOff = false;
 function closeTr() {
   state.tapped = null; clearHighlight();
+  if (holdWasOff) { holdWasOff = false; armHide(700); }   // bars that appeared for the hold leave again
   if (tr.hidden) return;
   clearTimeout(trOut); tr.classList.add('out');
   trOut = setTimeout(() => { tr.hidden = true; tr.classList.remove('out'); }, reduced() ? 0 : 240);
