@@ -39,10 +39,12 @@ const db = (() => {
 
 /* ---------- settings ---------- */
 const DEFAULTS = { theme: 'auto', font: 'serif', fs: 19, lh: 1.55, mg: 1, layout: 'pages', align: 'justify' };
+const _lock = (s) => { s.font = 'serif'; s.layout = 'pages'; s.align = 'justify'; if (s.theme === 'paper' || s.theme === 'night') s.theme = 'auto'; };
 const settings = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('biblioteca.settings') || '{}'));
 if ('justify' in settings) { settings.align = settings.justify === false ? 'left' : 'justify'; delete settings.justify; }
 if (!settings.themeV) { settings.theme = 'auto'; settings.themeV = 1; }
 settings.lh = DEFAULTS.lh; settings.mg = DEFAULTS.mg;
+_lock(settings);
 const saveSettings = () => localStorage.setItem('biblioteca.settings', JSON.stringify(settings));
 const FONTS = { serif: 'Georgia,"Iowan Old Style","Times New Roman",serif', sans: 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif', mono: 'ui-monospace,Menlo,Consolas,monospace' };
 const MARGINS = [10, 26, 46, 72];
@@ -474,6 +476,7 @@ function updateStatus() {
   $('#pos-label').textContent = isScroll() ? Math.round(overall * 100) + '%' : `Page ${state.page + 1} of ${state.pages}`;
   const cur = [...state.epub.toc].reverse().find((t) => t.spine <= state.spine);
   $('#book-title').textContent = cur?.label || state.rec.title;
+  $('#menu-pct').textContent = Math.round(overall * 100) + '%';
   clearTimeout(saveT); saveT = setTimeout(saveProgress, 600);
 }
 async function saveProgress(now) {
@@ -610,26 +613,18 @@ $('#scrim').addEventListener('click', closeSheets);
 $$('[data-close]').forEach((b) => b.addEventListener('click', closeSheets));
 $('#btn-toc').addEventListener('click', () => { openSheet('sheet-toc'); $('#toc-list a.cur')?.scrollIntoView({ block: 'center' }); });
 $('#btn-aa').addEventListener('click', () => { syncAa(); openSheet('sheet-aa'); });
-for (const id of ['btn-packs', 'btn-packs2']) $('#' + id).addEventListener('click', () => { renderPacks(); openSheet('sheet-packs'); });
+for (const id of ['btn-packs', 'btn-packs2']) $('#' + id).addEventListener('click', () => { renderPacks(); syncAa(); openSheet('sheet-packs'); });
 
 function syncAa() {
-  $('#fs-val').textContent = settings.fs + ' pt'; $$('#aligns button').forEach((b) => b.classList.toggle('on', b.dataset.align === settings.align));
+  $('#fs-val').textContent = settings.fs + ' pt';
   $$('#themes button').forEach((b) => b.classList.toggle('on', b.dataset.theme === (settings.theme === 'auto' ? sysTheme() : settings.theme)));
-  $$('#fonts button').forEach((b) => b.classList.toggle('on', b.dataset.font === settings.font));
-  $$('#layouts button').forEach((b) => b.classList.toggle('on', b.dataset.layout === settings.layout));
   const langs = Packs.langs(), opt = (sel, val) => (sel.innerHTML = langs.map((c) => `<option value="${c}">${esc(Packs.name(c))}</option>`).join(''), (sel.value = val));
   opt($('#book-lang'), bookLang()); opt($('#target-lang'), targetLang());
 }
 const upd = (k, v, relay = true) => { settings[k] = v; saveSettings(); if (relay && state.epub) relayout(); syncAa(); };
 $('#fs-minus').addEventListener('click', () => upd('fs', Math.max(13, settings.fs - 1)));
 $('#fs-plus').addEventListener('click', () => upd('fs', Math.min(34, settings.fs + 1)));
-$('#aligns').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) upd('align', b.dataset.align); });
 $('#themes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { upd('theme', b.dataset.theme, false); applyTheme(); } });
-$('#fonts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) upd('font', b.dataset.font); });
-$('#layouts').addEventListener('click', async (e) => {
-  const b = e.target.closest('button'); if (!b) return; const f = frac(); upd('layout', b.dataset.layout, false);
-  if (state.epub) { applyLayout(); await loadChapter(state.spine, f); }
-});
 $('#book-lang').addEventListener('change', async (e) => { state.rec.lang = e.target.value; if (state.rec.target === state.rec.lang) state.rec.target = null; await db.put('books', state.rec); syncAa(); });
 $('#target-lang').addEventListener('change', async (e) => { state.rec.target = e.target.value; await db.put('books', state.rec); syncAa(); });
 

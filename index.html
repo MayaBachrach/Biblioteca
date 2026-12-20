@@ -53,7 +53,7 @@
     </footer>
     <button class="glass round-btn" id="btn-menu" aria-label="Menu" aria-haspopup="true" data-ico="list"></button>
     <nav class="menu" id="menu" hidden>
-      <button id="btn-toc"><span data-ico="list"></span>Contents</button>
+      <button id="btn-toc"><span data-ico="list"></span>Contents<em id="menu-pct"></em></button>
       <button id="btn-aa"><span data-ico="aa"></span>Appearance</button>
       <button id="btn-packs2"><span data-ico="globe"></span>Language packs</button>
     </nav>
@@ -69,53 +69,34 @@
   <div id="scrim" hidden></div>
 
   <aside class="sheet" id="sheet-toc" hidden>
-    <div class="sheet-head"><h3>Contents</h3><button class="done" data-close>Done</button></div>
+    <div class="sheet-head"><h3>Contents</h3><button class="done" data-close aria-label="Close"></button></div>
     <div class="sheet-body"><div class="grp list" id="toc-list"></div></div>
   </aside>
 
   <aside class="sheet" id="sheet-aa" hidden>
-    <div class="sheet-head"><h3>Appearance</h3><button class="done" data-close>Done</button></div>
+    <div class="sheet-head"><h3>Appearance</h3><button class="done" data-close aria-label="Close"></button></div>
     <div class="sheet-body">
       <div class="grp list">
         <div class="li"><span>Text size</span><b class="val" id="fs-val"></b>
           <div class="stepper"><button id="fs-minus" aria-label="Decrease text size">&minus;</button><button id="fs-plus" aria-label="Increase text size">+</button></div></div>
       </div>
-      <h4>Theme</h4>
-      <div class="themes" id="themes">
-        <button data-theme="crimson"><i></i>Dark</button>
+      <div class="themes pair" id="themes">
         <button data-theme="leopard"><i></i>Light</button>
-        <button data-theme="paper"><i></i>Sepia</button>
-        <button data-theme="night"><i></i>Black</button>
-      </div>
-      <h4>Font</h4>
-      <div class="seg" id="fonts">
-        <button data-font="serif" style="font-family:Georgia,serif">Serif</button>
-        <button data-font="sans">Sans</button>
-        <button data-font="mono" style="font-family:ui-monospace,monospace">Mono</button>
-      </div>
-      <h4>Layout</h4>
-      <div class="seg" id="layouts">
-        <button data-layout="pages">Pages</button>
-        <button data-layout="scroll">Scroll</button>
-      </div>
-      <h4>Alignment</h4>
-      <div class="seg" id="aligns">
-        <button data-align="left">Left</button>
-        <button data-align="justify">Justified</button>
-      </div>
-      <h4>Translation</h4>
-      <div class="grp list">
-        <label class="li"><span>Book language</span><select id="book-lang"></select></label>
-        <label class="li"><span>Translate into</span><select id="target-lang"></select></label>
+        <button data-theme="crimson"><i></i>Dark</button>
       </div>
     </div>
   </aside>
 
   <aside class="sheet" id="sheet-packs" hidden>
-    <div class="sheet-head"><h3>Language packs</h3><button class="done" data-close>Done</button></div>
+    <div class="sheet-head"><h3>Language packs</h3><button class="done" data-close aria-label="Close"></button></div>
     <div class="sheet-body">
       <p class="muted">Download once to translate words offline.</p>
       <div id="pack-list"></div>
+      <h4>Translate</h4>
+      <div class="grp list">
+        <label class="li"><span>Book language</span><select id="book-lang"></select></label>
+        <label class="li"><span>Translate into</span><select id="target-lang"></select></label>
+      </div>
       <p class="muted small">Data from Wiktionary (CC BY-SA).</p>
     </div>
   </aside>

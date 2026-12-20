@@ -524,3 +524,36 @@ body{background:var(--bg)!important;background-image:none!important}
 :root[data-theme=leopard] .sheet .seg,:root[data-theme=paper] .sheet .seg{background:rgba(120,120,128,.14)}
 :root[data-theme=leopard] .sheet .seg button.on,:root[data-theme=paper] .sheet .seg button.on{background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.04)}
 :root[data-theme=leopard] .stepper,:root[data-theme=paper] .stepper{background:rgba(120,120,128,.14)}
+
+/* Appearance opens as a compact half sheet (the part that matters is above the fold; the rest scrolls) */
+#sheet-aa{height:58vh;max-height:58vh}
+#sheet-aa .sheet-body{padding-top:2px}
+#sheet-aa .themes{padding-top:16px}
+#sheet-aa .themes button i{aspect-ratio:1.5;border-radius:12px}
+#sheet-aa .seg{margin:14px 0 0}
+#sheet-aa .two-seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#sheet-aa .two-seg .seg{margin-top:14px}
+#sheet-aa .seg button{font-size:15px}
+#sheet-aa .sheet-head{padding-bottom:6px}
+#sheet-aa h4{margin-top:22px}
+
+
+/* ===== Simplified: Appearance = text size + light/dark. Menu = floating glass pills (Apple Books style) ===== */
+#sheet-aa{height:auto;max-height:70vh}
+#sheet-aa .sheet-body{padding:4px 16px calc(22px + var(--safe-b))}
+.themes.pair{grid-template-columns:1fr 1fr;gap:14px;padding:18px 6px 2px;margin:0 -6px}
+.themes.pair button i{aspect-ratio:2;border-radius:14px;font-size:26px}
+.themes.pair button{font-size:15px;gap:9px}
+
+.menu{background:none!important;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;width:min(300px,calc(100% - 28px));display:flex;flex-direction:column;gap:8px;right:14px}
+.menu button{height:48px;border-radius:99px;padding:0 18px;box-shadow:0 8px 24px -10px rgba(0,0,0,.4),inset 0 0 0 .5px var(--line);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
+.menu button+button{box-shadow:0 8px 24px -10px rgba(0,0,0,.4),inset 0 0 0 .5px var(--line)}
+:root[data-theme=leopard] .menu button{background:rgba(242,242,246,.96)}
+:root[data-theme=crimson] .menu button{background:rgba(44,44,48,.96)}
+.menu .i{color:var(--fg)}
+.menu em{margin-left:auto;font-style:normal;font-size:15px;opacity:.7}
+.menu button:first-child{font-weight:600}
+:root[data-theme=leopard] .menu button:first-child{background:#2c2c2e;color:#fff}
+:root[data-theme=leopard] .menu button:first-child .i{color:#fff}
+:root[data-theme=crimson] .menu button:first-child{background:#f2f2f3;color:#111}
+:root[data-theme=crimson] .menu button:first-child .i{color:#111}
