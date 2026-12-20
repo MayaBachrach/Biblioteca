@@ -675,15 +675,11 @@ for (const id of ['btn-packs']) $('#' + id).addEventListener('click', () => { re
 
 function syncAa() {
   { const t = $('#theme-toggle'); t.dataset.ico = activeTheme() === 'crimson' ? 'sun' : 'moon'; paintIcons(t.parentNode); }
-  const langs = Packs.langs(), opt = (sel, val) => (sel.innerHTML = langs.map((c) => `<option value="${c}">${esc(Packs.name(c))}</option>`).join(''), (sel.value = val));
-  opt($('#book-lang'), bookLang()); opt($('#target-lang'), targetLang());
 }
 const upd = (k, v, relay = true) => { settings[k] = v; saveSettings(); if (relay && state.epub) relayout(); syncAa(); };
 $('#fs-minus').addEventListener('click', () => upd('fs', Math.max(13, settings.fs - 1)));
 $('#fs-plus').addEventListener('click', () => upd('fs', Math.min(34, settings.fs + 1)));
 $('#theme-toggle').addEventListener('click', () => { upd('theme', activeTheme() === 'crimson' ? 'leopard' : 'crimson', false); applyTheme(); syncAa(); });
-$('#book-lang').addEventListener('change', async (e) => { state.rec.lang = e.target.value; if (state.rec.target === state.rec.lang) state.rec.target = null; await db.put('books', state.rec); syncAa(); });
-$('#target-lang').addEventListener('change', async (e) => { state.rec.target = e.target.value; await db.put('books', state.rec); syncAa(); });
 
 function renderPacks() {
   const box = $('#pack-list'); box.innerHTML = '';
