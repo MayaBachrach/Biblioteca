@@ -434,3 +434,10 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 [data-theme=leopard]{--sg:rgba(250,244,232,.84)}
 .sheet,#tr,.dlg-card{-webkit-backdrop-filter:blur(50px) saturate(190%);backdrop-filter:blur(50px) saturate(190%)}
 .nav{align-items:flex-start;padding-top:calc(8px + var(--safe-t))}
+
+/* Robust sheet glass: tint is set directly per theme (no variable indirection) and is nearly opaque, so the text always sits on the right colour */
+:root[data-theme=crimson] :is(.sheet,#tr,.dlg-card){background:rgba(38,8,12,.93)!important}
+:root[data-theme=night] :is(.sheet,#tr,.dlg-card){background:rgba(24,24,27,.93)!important}
+:root[data-theme=paper] :is(.sheet,#tr,.dlg-card){background:rgba(255,255,255,.93)!important}
+:root[data-theme=leopard] :is(.sheet,#tr,.dlg-card){background:rgba(250,244,232,.94)!important}
+.sheet,#tr,.dlg-card{-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
