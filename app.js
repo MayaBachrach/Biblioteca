@@ -476,6 +476,7 @@ async function loadChapter(index, where = 0) {
   closeTr();
   const frag = await ep.chapter(index);
   pager.innerHTML = ''; pager.appendChild(frag);
+  pager.classList.remove('settle'); void pager.offsetWidth; pager.classList.add('settle');
   state.spine = index;
   // direction: from content (Hebrew/Arabic letters) else book language
   const sample = pager.textContent.slice(0, 600);
@@ -549,13 +550,17 @@ stage.addEventListener('pointerdown', (e) => {
     if (hit) { down.fired = true; translateHit(hit); navigator.vibrate?.(10); }
   }, 360);
 });
-stage.addEventListener('pointermove', (e) => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) clearTimeout(lpT); });
-stage.addEventListener('pointercancel', () => { clearTimeout(lpT); down = null; });
+stage.addEventListener('pointermove', (e) => {
+  if (!down) return; const far = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10;
+  if (far) clearTimeout(lpT);
+  if (far && down.fired && !down.gone) { down.gone = true; closeTr(); }   // moving the finger dismisses the card
+});
+stage.addEventListener('pointercancel', () => { clearTimeout(lpT); if (down?.fired) closeTr(); down = null; });
 stage.addEventListener('contextmenu', (e) => e.preventDefault());
 stage.addEventListener('pointerup', (e) => {
   clearTimeout(lpT);
   if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y, d = down; down = null;
-  if (d.fired) return;
+  if (d.fired) { closeTr(); return; }          // lifting the finger dismisses the card
   if (getSelection().toString().length > 1) return;
   if (!isScroll() && Math.abs(dx) > 50 && Math.abs(dy) < 70 && Date.now() - d.t < 700) { (dx < 0) === (state.dir === 'ltr') ? next() : prev(); return; }
   if (Math.hypot(dx, dy) < 10) handleTap(e);
@@ -616,7 +621,13 @@ function clearHighlight() { window.CSS?.highlights?.delete('tapped'); }
 
 /* ---- translation card ---- */
 const tr = $('#tr'), trBody = $('#tr-body');
-function closeTr() { tr.hidden = true; clearHighlight(); state.tapped = null; }
+let trOut = 0;
+function closeTr() {
+  state.tapped = null; clearHighlight();
+  if (tr.hidden) return;
+  clearTimeout(trOut); tr.classList.add('out');
+  trOut = setTimeout(() => { tr.hidden = true; tr.classList.remove('out'); }, reduced() ? 0 : 240);
+}
 $('#tr-close').addEventListener('click', closeTr);
 
 const POS = { noun: 'noun', verb: 'verb', adj: 'adjective', adv: 'adverb', name: 'name', intj: 'interjection', prep: 'preposition', pron: 'pronoun', conj: 'conjunction', particle: 'particle', num: 'number', det: 'determiner', phrase: 'phrase', prefix: 'prefix', suffix: 'suffix', character: 'letter', symbol: 'symbol', article: 'article', contraction: 'contraction' };
@@ -625,7 +636,7 @@ async function translateHit({ word, range }) {
   state.tapped = word; highlight(range);
   const rect = range.getBoundingClientRect();
   tr.classList.toggle('top', rect.bottom > innerHeight * 0.5);
-  tr.hidden = false; tr.scrollTop = 0; tr.removeAttribute('style');
+  clearTimeout(trOut); tr.classList.remove('out'); tr.hidden = false; tr.scrollTop = 0; tr.removeAttribute('style');
   await renderTr(word);
 }
 async function renderTr(word) {
@@ -636,14 +647,7 @@ async function renderTr(word) {
   const head = `<div class="tr-word" dir="${rtlWord ? 'rtl' : 'ltr'}">${esc(word)}</div>`;
   if (res.status === 'nopack') {
     const info = Packs.manifest.packs.find((p) => p.id === res.id);
-    trBody.innerHTML = head + `<div class="tr-sub">${Packs.name(from)} → ${Packs.name(to)}</div>` + (info
-      ? `<p class="tr-miss">Download the <b>${Packs.name(from)} → ${Packs.name(to)}</b> pack (${fmtBytes(info.bytes)}) to translate offline.</p><button class="tr-btn" id="tr-dl">Download pack</button><div class="tr-prog" hidden><i></i></div>`
-      : `<p class="tr-miss">No ${Packs.name(from)} → ${Packs.name(to)} pack is available yet.</p>`);
-    $('#tr-dl')?.addEventListener('click', async (ev) => {
-      const btn = ev.target, bar = $('.tr-prog', trBody); btn.disabled = true; btn.textContent = 'Downloading…'; bar.hidden = false;
-      try { await Packs.download(res.id, (p) => ($('i', bar).style.width = p * 100 + '%')); toast('Pack installed — works offline now'); renderTr(word); }
-      catch (err) { btn.disabled = false; btn.textContent = 'Retry download'; toast('Download failed: ' + err.message, 4000); }
-    });
+    trBody.innerHTML = head + `<div class="tr-sub">${Packs.name(from)} → ${Packs.name(to)}</div>` + `<p class="tr-miss">Offline pack not installed. Get it from the globe in your library.</p>`;
     return;
   }
   const foot = `<div class="tr-foot"><span class="dot"></span> Offline · ${Packs.name(from)} → ${Packs.name(to)}</div>`;
@@ -679,7 +683,16 @@ function syncAa() {
 const upd = (k, v, relay = true) => { settings[k] = v; saveSettings(); if (relay && state.epub) relayout(); syncAa(); };
 $('#fs-minus').addEventListener('click', () => upd('fs', Math.max(13, settings.fs - 1)));
 $('#fs-plus').addEventListener('click', () => upd('fs', Math.min(34, settings.fs + 1)));
-$('#theme-toggle').addEventListener('click', () => { upd('theme', activeTheme() === 'crimson' ? 'leopard' : 'crimson', false); applyTheme(); syncAa(); });
+$('#theme-toggle').addEventListener('click', (e) => {
+  const swap = () => { upd('theme', activeTheme() === 'crimson' ? 'leopard' : 'crimson', false); applyTheme(); syncAa(); };
+  if (!document.startViewTransition || reduced()) { document.documentElement.classList.add('theming'); swap(); setTimeout(() => document.documentElement.classList.remove('theming'), 400); return; }
+  const r = e.currentTarget.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const vt = document.startViewTransition(swap);
+  vt.ready.then(() => document.documentElement.animate(
+    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] },
+    { duration: 620, easing: 'cubic-bezier(.32,.72,0,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+});
 
 function renderPacks() {
   const box = $('#pack-list'); box.innerHTML = '';

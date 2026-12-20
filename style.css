@@ -704,3 +704,29 @@ html,body{height:var(--h,100%)}
 #reader.chrome-off .run-title{transform:translateY(calc(-100% - var(--safe-t) - 20px));opacity:0}
 #reader.chrome-off #pos-label{transform:translateY(calc(100% + var(--safe-b) + 30px));opacity:0}
 #reader.chrome-off #btn-menu,#reader.chrome-off #menu{transform:translateY(calc(100% + var(--safe-b) + 60px))!important;opacity:0!important;pointer-events:none!important}
+
+/* card leaves the way it came */
+#tr.out{animation:trout .24s var(--smooth) forwards;pointer-events:none}
+#tr.top.out{animation:troutdown .24s var(--smooth) forwards}
+@keyframes trout{to{opacity:0;transform:translate(-50%,22px) scale(.95)}}
+@keyframes troutdown{to{opacity:0;transform:translate(-50%,-22px) scale(.95)}}
+#tr-close{display:none!important}
+/* theme change: circular reveal (View Transitions) or a soft cross-fade fallback */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){z-index:1}::view-transition-new(root){z-index:2}
+html.theming *,html.theming *::before,html.theming *::after{transition:background-color .35s ease,color .35s ease,border-color .35s ease,box-shadow .35s ease,fill .35s,stroke .35s!important}
+
+/* ===== crisp + smooth polish ===== */
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+#pager{text-rendering:optimizeLegibility;font-kerning:normal;font-feature-settings:"kern","liga","onum"}
+#pager.settle{animation:settle .45s var(--smooth)}
+@keyframes settle{from{opacity:0;transform:translateY(6px)}}
+.dlg-card{animation:dlgin .42s var(--spring)}
+@keyframes dlgin{from{opacity:0;transform:scale(.9) translateY(8px)}}
+#toast:not([hidden]){animation:toastin .42s var(--spring)}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,14px) scale(.96)}}
+.sheet,#tr,.dlg-card,#menu,.round-btn,.glass{will-change:transform,opacity}
+.book:active .cover{transform:scale(.96)}
+button,.li,.book{transition-timing-function:var(--smooth)}
+img{image-rendering:auto}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
