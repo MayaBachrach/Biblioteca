@@ -818,3 +818,5 @@ button:disabled .hz{pointer-events:none}
 #menu #fs-cycle{display:flex!important;flex-direction:row;align-items:baseline;justify-content:center;gap:1px;font-family:var(--serif);color:var(--fg)!important}
 #menu #fs-cycle i{font-style:normal;font-size:13px}#menu #fs-cycle b{font-weight:500;font-size:22px}
 #fs-cycle:active{background:rgba(128,128,128,.25)!important}
+
+#library[data-lib=leopard],#library[data-lib=paper]{--ctl-fg:var(--accent)}
