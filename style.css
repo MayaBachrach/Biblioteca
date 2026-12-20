@@ -641,3 +641,8 @@ html,body{height:var(--h,100%)}
 :root[data-theme=leopard] .menu button{background:#fff}
 :root[data-theme=leopard] .menu button:first-child{background:#1c1c1e}
 .menu button{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* remove badge: only in Edit mode (beats the old hover / touch / focus rules) */
+.book .del,.book:hover .del,.book:focus-within .del{opacity:0!important;transform:scale(.3)!important;pointer-events:none!important}
+@media (hover:none){.book .del{opacity:0!important}}
+#library.editing .book .del,#library.editing .book:hover .del,#library.editing .book:focus-within .del{opacity:1!important;transform:scale(1)!important;pointer-events:auto!important}
