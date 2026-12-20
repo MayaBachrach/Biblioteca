@@ -557,3 +557,32 @@ body{background:var(--bg)!important;background-image:none!important}
 :root[data-theme=leopard] .menu button:first-child .i{color:#fff}
 :root[data-theme=crimson] .menu button:first-child{background:#f2f2f3;color:#111}
 :root[data-theme=crimson] .menu button:first-child .i{color:#111}
+
+
+/* ================= Motion: one spring everywhere ================= */
+:root{--spring:cubic-bezier(.2,.9,.3,1.15);--smooth:cubic-bezier(.32,.72,0,1)}
+.nav-btn,.round-btn,.text-btn,.menu button,.stepper button,.done,.pack .go,.tr-btn,.promo,.seg button,.themes button,.li{transition:transform .38s var(--spring),background-color .2s,opacity .2s,box-shadow .25s}
+.nav-btn:active,.round-btn:active,.text-btn:active,.menu button:active,.done:active,.pack .go:active,.tr-btn:active,.promo:active,.themes button:active{transform:scale(.93);transition-duration:.1s}
+.stepper button:active{transform:scale(.9);transition-duration:.1s}
+.text-btn{min-width:80px;text-align:center}
+.cover{transition:transform .45s var(--spring),box-shadow .3s}
+.book:active .cover{transform:scale(.95)}
+.book .del{display:grid!important;place-items:center;opacity:0;transform:scale(.3);pointer-events:none;transition:opacity .2s,transform .4s var(--spring)}
+#library.editing .book .del{opacity:1;transform:scale(1);pointer-events:auto}
+#library.editing .cover{transform:scale(.95)}
+.book h3,.book p{transition:opacity .2s}
+#scrim{animation:fade .3s var(--smooth)}
+#scrim.out{animation:fadeout .28s var(--smooth) forwards}
+.sheet{animation:slide .45s var(--smooth)}
+.sheet.out{animation:slideout .28s cubic-bezier(.4,0,1,1) forwards}
+@keyframes slideout{to{transform:translate(-50%,100%)}}
+@keyframes fadeout{to{opacity:0}}
+.menu{animation:rise .3s var(--spring)}
+.menu button{animation:pillin .34s var(--spring) backwards}
+.menu button:nth-child(2){animation-delay:.04s}.menu button:nth-child(3){animation-delay:.08s}
+@keyframes pillin{from{opacity:0;transform:translateY(10px) scale(.92)}}
+.shelf .book{animation:bookin .5s var(--smooth) backwards}
+@keyframes bookin{from{opacity:0;transform:translateY(14px)}}
+#reader{will-change:transform,opacity}
+.menu{animation:menuin .3s var(--spring)}
+@keyframes menuin{from{opacity:0;transform:translateY(12px) scale(.94)}}

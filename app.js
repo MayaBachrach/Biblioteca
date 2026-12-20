@@ -323,9 +323,18 @@ async function renderLibrary() {
     el.innerHTML = `<div class="cover ${b.cover ? '' : 'fallback'}">${b.cover ? '' : `<span class="ft"></span><span class="fa"></span>`}</div>
       <h3></h3><p></p><button class="del" aria-label="Remove book"></button>`;
     $('h3', el).textContent = b.title; $('p', el).textContent = [b.author, pct ? pct + '%' : ''].filter(Boolean).join(' · ');
-    if (b.cover) { const im = new Image(); im.alt = ''; im.src = URL.createObjectURL(b.cover); $('.cover', el).prepend(im); }
-    else { $('.ft', el).textContent = b.title; $('.fa', el).textContent = b.author || ''; $('.cover', el).style.setProperty('--cv', coverColor(b.title)); }
-    el.addEventListener('click', (ev) => { if (ev.target.closest('.del') || $('#library').classList.contains('editing')) return; openBook(b.id); });
+    const coverEl = $('.cover', el), plain = () => { coverEl.classList.add('fallback'); coverEl.innerHTML = '<span class="ft"></span><span class="fa"></span>'; $('.ft', coverEl).textContent = b.title; $('.fa', coverEl).textContent = b.author || ''; coverEl.style.setProperty('--cv', coverColor(b.title)); };
+    el.dataset.id = b.id;
+    if (b.cover) {
+      const im = new Image(); im.alt = ''; im.decoding = 'async';
+      im.src = URL.createObjectURL(b.cover instanceof Blob ? b.cover : new Blob([b.cover.buf], { type: b.cover.type }));
+      im.onerror = async () => {   // cover bytes lost: rebuild from the book file, else show a plain cover
+        im.onerror = null;
+        try { const ep = await Epub.open(b.data); const bl = await ep.coverBlob(); ep.destroy(); if (!bl) throw 0; b.cover = { buf: await bl.arrayBuffer(), type: bl.type }; db.put('books', b); im.src = URL.createObjectURL(bl); } catch { im.remove(); plain(); }
+      };
+      coverEl.prepend(im);
+    } else plain();
+    el.addEventListener('click', (ev) => { if (ev.target.closest('.del') || $('#library').classList.contains('editing')) return; openBook(b.id, $('.cover', el)); });
     el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openBook(b.id); });
     $('.del', el).addEventListener('click', async () => { if (await ask('Remove book?', `“${b.title}” will be removed from this device. Your reading position is lost; the original file isn’t touched.`, 'Remove')) { await db.del('books', b.id); renderLibrary(); toast('Book removed'); } });
     shelf.appendChild(el);
@@ -334,7 +343,8 @@ async function renderLibrary() {
 
 async function addBookBuffer(buf, name = '') {
   const epub = await Epub.open(buf);
-  const cover = await epub.coverBlob().catch(() => null);
+  const cb = await epub.coverBlob().catch(() => null);
+  const cover = cb ? { buf: await cb.arrayBuffer(), type: cb.type } : null;
   const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   await db.put('books', { id, title: epub.title || name, author: epub.author, lang: epub.lang, cover, data: buf, added: Date.now(), nSpine: epub.spine.length, progress: { spine: 0, frac: 0 } });
   epub.destroy(); return id;
@@ -359,24 +369,37 @@ addEventListener('drop', (e) => { e.preventDefault(); dragDepth = 0; $('#drop').
 const pager = $('#pager'), stage = $('#stage'), reader = $('#reader');
 let chromeTimer = 0;   // pending auto-hide of the bars; cancelled by any interaction
 
-async function openBook(id) {
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease = 'cubic-bezier(.32,.72,0,1)';
+function flip(from) {   // transform that makes a full-screen layer look like the given rect
+  const r = from.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  return `translate(${r.left + r.width / 2 - W / 2}px, ${r.top + r.height / 2 - H / 2}px) scale(${r.width / W}, ${r.height / H})`;
+}
+async function openBook(id, fromEl) {
   const rec = await db.get('books', id); if (!rec) return;
   try {
     state.epub?.destroy(); state.epub = await Epub.open(rec.data);
   } catch (e) { toast('Could not open book: ' + e.message, 4000); return; }
   state.rec = rec; rec.opened = Date.now();
   if (!rec.lang) rec.lang = state.epub.lang || 'en';
-  $('#toast').hidden = true; $('#library').hidden = true; reader.hidden = false; applyTheme(); reader.classList.remove('chrome-off');
+  $('#toast').hidden = true; reader.style.opacity = 0; reader.hidden = false; applyTheme(); reader.classList.remove('chrome-off');
   $('#book-title').textContent = rec.title; $('#menu').hidden = true;
   buildToc(); applyLayout();
   await loadChapter(rec.progress?.spine || 0, rec.progress?.frac || 0);
+  reader.style.opacity = '';
+  if (fromEl && !reduced()) { const a = reader.animate([{ transform: flip(fromEl), opacity: .15, borderRadius: '14px' }, { transform: 'none', opacity: 1, borderRadius: '0px' }], { duration: 520, easing: ease }); a.onfinish = () => ($('#library').hidden = true); }
+  else $('#library').hidden = true;
   history.replaceState(null, '', '#read');
   clearTimeout(chromeTimer); chromeTimer = setTimeout(() => { if ($('#scrim').hidden && $('#tr').hidden && $('#menu').hidden) reader.classList.add('chrome-off'); }, 1800);
 }
 async function closeBook() {
   await saveProgress(true); closeTr();
   state.epub?.destroy(); state.epub = null; pager.innerHTML = '';
-  reader.hidden = true; applyTheme(); $('#library').hidden = false; renderLibrary();
+  const id = state.rec?.id;
+  $('#library').hidden = false; await renderLibrary();
+  const tgt = id && $(`.book[data-id="${id}"] .cover`);
+  if (tgt && !reduced()) { const a = reader.animate([{ transform: 'none', opacity: 1, borderRadius: '0px' }, { transform: flip(tgt), opacity: 0, borderRadius: '14px' }], { duration: 440, easing: ease, fill: 'forwards' }); await a.finished.catch(() => {}); a.cancel(); }
+  reader.hidden = true; applyTheme();
 }
 $('#btn-back').addEventListener('click', closeBook);
 
@@ -491,7 +514,7 @@ function buildToc() {
   const box = $('#toc-list'); box.innerHTML = '';
   state.epub.toc.forEach((t, i) => {
     const a = document.createElement('a'); a.textContent = t.label; a.style.paddingInlineStart = 6 + t.depth * 18 + 'px'; a.dataset.i = i;
-    a.onclick = () => { closeSheets(); loadChapter(t.spine, { frag: t.frag }); }; box.appendChild(a);
+    a.onclick = () => { closeSheets(true); loadChapter(t.spine, { frag: t.frag }); }; box.appendChild(a);
   });
 }
 function markToc() {
@@ -607,10 +630,18 @@ const fmtBytes = (b) => (b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b /
 /* =====================================================================
    Sheets
    ===================================================================== */
-function openSheet(id) { clearTimeout(chromeTimer); closeSheets(); $('#scrim').hidden = false; $('#' + id).hidden = false; }
-function closeSheets() { $('#scrim').hidden = true; $$('.sheet').forEach((s) => (s.hidden = true)); syncPromo(); }
-$('#scrim').addEventListener('click', closeSheets);
-$$('[data-close]').forEach((b) => b.addEventListener('click', closeSheets));
+function openSheet(id) { clearTimeout(chromeTimer); closeSheets(true); $('#scrim').hidden = false; $('#' + id).hidden = false; }
+let closing = 0;
+function closeSheets(now) {
+  const open = $$('.sheet').filter((s) => !s.hidden);
+  const done = () => { $('#scrim').hidden = true; $('#scrim').classList.remove('out'); $$('.sheet').forEach((s) => { s.hidden = true; s.classList.remove('out'); }); closing = 0; syncPromo(); };
+  if (!open.length || now === true || reduced()) { clearTimeout(closing); done(); return; }
+  if (closing) return;
+  $('#scrim').classList.add('out'); open.forEach((s) => s.classList.add('out'));
+  closing = setTimeout(done, 280);
+}
+$('#scrim').addEventListener('click', () => closeSheets());
+$$('[data-close]').forEach((b) => b.addEventListener('click', () => closeSheets()));
 $('#btn-toc').addEventListener('click', () => { openSheet('sheet-toc'); $('#toc-list a.cur')?.scrollIntoView({ block: 'center' }); });
 $('#btn-aa').addEventListener('click', () => { syncAa(); openSheet('sheet-aa'); });
 for (const id of ['btn-packs', 'btn-packs2']) $('#' + id).addEventListener('click', () => { renderPacks(); syncAa(); openSheet('sheet-packs'); });
@@ -661,7 +692,7 @@ history.replaceState(null, '', location.pathname);
 addEventListener('popstate', () => { if (!reader.hidden) closeBook(); });
 (async () => {
   await Packs.init(); await renderLibrary();
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then((r) => { addEventListener('visibilitychange', () => document.visibilityState === 'visible' && r.update().catch(() => {})); }).catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && reader.hidden) location.reload(); }); }
   navigator.storage?.persist?.();
 })();
 
