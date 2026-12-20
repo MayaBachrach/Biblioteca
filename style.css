@@ -874,7 +874,7 @@ html.vt-close::view-transition-new(root){z-index:1}
 
 /* ===== liquid glass: clear body, thick bright bevel, specular sheen, soft drop shadow ===== */
 .glass,.text-btn,#btn-back,#btn-menu,#menu,#library[data-lib] .glass,#library[data-lib] .text-btn{
-  -webkit-backdrop-filter:blur(5px) saturate(160%) brightness(1.06)!important;backdrop-filter:blur(5px) saturate(160%) brightness(1.06)!important}
+  -webkit-backdrop-filter:blur(1.5px) saturate(150%)!important;backdrop-filter:blur(1.5px) saturate(150%)!important}
 .pill-group{position:relative}
 :root[data-theme=leopard] :is(.glass,.text-btn,#btn-back,#btn-menu,#menu),#library[data-lib=leopard] :is(.glass,.text-btn),#library[data-lib=leopard].glass{
   background:linear-gradient(140deg,rgba(255,255,255,.3) 0%,rgba(255,255,255,.04) 50%,rgba(255,255,255,.2) 100%)!important;
