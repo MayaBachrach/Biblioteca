@@ -109,7 +109,7 @@ for (const code of wanted) {
     for (const [pos, glosses] of d) {
       for (const g of glosses) {
         const plain = g.replace(/\([^)]*\)/g, ' ');
-        for (const seg of plain.split(/[;,]/)) {
+        for (const seg of plain.split(/[;,:.]/)) {
         const key = shortKey(seg.trim());
         if (!key) continue;
         let m = rev.get(key); if (!m) rev.set(key, (m = new Map()));
@@ -122,6 +122,19 @@ for (const code of wanted) {
   save(code, 'en', defs, idx);
   // ---- en -> X
   const rdefs = [], ridx = {};
+  if (code === 'he' && fs.existsSync(path.join(root, 'tools/core-en-he.tsv'))) {   // hand-written core vocabulary goes first
+    const core = new Map();
+    for (const row of fs.readFileSync(path.join(root, 'tools/core-en-he.tsv'), 'utf8').split('\n')) {
+      const [w, pos, tr] = row.split('\t'); if (!w || !tr) continue;
+      const k = w.toLowerCase(); let m = core.get(k); if (!m) core.set(k, (m = new Map()));
+      m.set(pos, tr.split(',').map((x) => x.trim()));
+    }
+    for (const [k, cm] of core) {
+      const old = rev.get(k) || new Map(); const m = new Map(cm);
+      for (const [pos, ls] of old) if (!m.has(pos)) m.set(pos, ls);
+      rev.set(k, m);
+    }
+  }
   for (const [key, m] of rev) {
     const entry = [...m.entries()].slice(0, 3).map(([pos, ls]) => [pos, ls]);
     ridx[key] = rdefs.push(entry) - 1;

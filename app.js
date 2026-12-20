@@ -649,7 +649,7 @@ async function renderTr(word) {
   const foot = `<div class="tr-foot"><span class="dot"></span> Offline · ${Packs.name(from)} → ${Packs.name(to)}</div>`;
   if (res.status === 'miss') { trBody.innerHTML = head + `<p class="tr-miss">No entry found for “${esc(word)}”.</p>` + foot; return; }
   const outRtl = to === 'he';
-  const sub = res.key !== word ? `<div class="tr-sub" dir="${/[\u0590-\u05FF]/.test(res.key) ? 'rtl' : 'ltr'}">↳ ${esc(res.key)}</div>` : '';
+  const sub = res.key.toLowerCase() !== stripPunct(word).toLowerCase() ? `<div class="tr-sub" dir="${/[\u0590-\u05FF]/.test(res.key) ? 'rtl' : 'ltr'}">↳ ${esc(res.key)}</div>` : '';
   trBody.innerHTML = head + sub + res.entry.map(([pos, gl]) => `<span class="tr-pos">${esc(POS[pos] || pos)}</span><ol class="tr-gl" dir="${outRtl ? 'rtl' : 'ltr'}">${gl.map((g) => `<li>${esc(g)}</li>`).join('')}</ol>`).join('') + foot;
 }
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-20T10:24:37.982Z",
+ "generated": "2026-12-20T11:37:50.097Z",
  "packs": [
   {
    "id": "en-he",
    "from": "en",
    "to": "he",
-   "words": 11224,
-   "bytes": 456611,
-   "raw": 456611
+   "words": 13380,
+   "bytes": 555302,
+   "raw": 555302
   },
   {
    "id": "he-en",

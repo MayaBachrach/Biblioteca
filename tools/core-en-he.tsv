@@ -1,0 +1,432 @@
+overnight	adv	בן לילה, במהלך הלילה
+overnight	adj	של לילה, ללילה אחד
+neighborhood	noun	שכונה, סביבה
+neighbor	noun	שכן, שכנה
+the	det	ה־
+a	det	אחד, אחת
+an	det	אחד, אחת
+and	conj	ו־, וגם
+or	conj	או
+but	conj	אבל, אולם
+if	conj	אם
+because	conj	כי, מפני ש־
+so	adv	כך, אז, לכן
+as	conj	כ־, כאשר
+than	conj	מאשר, מ־
+that	pron	ש־, זה, ההוא
+this	pron	זה, זו
+these	pron	אלה
+those	pron	אלה, ההם
+of	prep	של, מ־
+in	prep	ב־, בתוך
+on	prep	על
+at	prep	ב־, אצל
+to	prep	אל, ל־
+from	prep	מ־, מן
+with	prep	עם, ב־
+without	prep	בלי, ללא
+for	prep	עבור, בשביל, ל־
+by	prep	ליד, על ידי
+about	prep	על, בערך, אודות
+into	prep	אל תוך
+over	prep	מעל, על
+under	prep	מתחת ל־
+between	prep	בין
+through	prep	דרך, באמצעות
+after	prep	אחרי, לאחר
+before	prep	לפני
+during	prep	במהלך
+until	prep	עד
+against	prep	נגד
+around	prep	סביב
+up	adv	למעלה
+down	adv	למטה
+out	adv	החוצה, בחוץ
+off	adv	הלאה, כבוי
+away	adv	משם, הרחק
+back	adv	אחורה, חזרה
+again	adv	שוב
+always	adv	תמיד
+never	adv	אף פעם, לעולם לא
+often	adv	לעתים קרובות
+sometimes	adv	לפעמים
+already	adv	כבר
+still	adv	עדיין
+just	adv	רק, בדיוק
+only	adv	רק
+even	adv	אפילו
+also	adv	גם
+too	adv	גם, מדי
+very	adv	מאוד
+almost	adv	כמעט
+maybe	adv	אולי
+perhaps	adv	אולי
+now	adv	עכשיו, כעת
+then	adv	אז, אחר כך
+here	adv	כאן, פה
+there	adv	שם
+where	adv	איפה, היכן
+when	adv	מתי, כאשר
+why	adv	למה, מדוע
+how	adv	איך, כיצד
+what	pron	מה
+who	pron	מי
+which	pron	איזה, אשר
+whose	pron	של מי
+I	pron	אני
+you	pron	אתה, את, אתם
+he	pron	הוא
+she	pron	היא
+it	pron	זה, הוא, היא
+we	pron	אנחנו
+they	pron	הם, הן
+me	pron	אותי, לי
+him	pron	אותו, לו
+her	pron	אותה, לה, שלה
+us	pron	אותנו, לנו
+them	pron	אותם, אותן, להם
+my	pron	שלי
+your	pron	שלך
+his	pron	שלו
+its	pron	שלו, שלה
+our	pron	שלנו
+their	pron	שלהם, שלהן
+all	pron	כל, הכול
+some	pron	כמה, קצת
+any	pron	כלשהו, כל
+many	adj	הרבה, רבים
+much	adv	הרבה
+more	adj	יותר, עוד
+most	adj	רוב, ביותר
+few	adj	מעט
+other	adj	אחר
+another	adj	עוד אחד, אחר
+each	pron	כל אחד
+every	adj	כל
+both	pron	שניהם
+no	adv	לא, אין
+not	adv	לא
+yes	adv	כן
+nothing	pron	שום דבר, כלום
+something	pron	משהו
+someone	pron	מישהו
+anything	pron	כל דבר, משהו
+everything	pron	הכול, כל דבר
+everyone	pron	כולם
+be	verb	להיות
+is	verb	הוא נמצא, הוא
+am	verb	אני, נמצא
+are	verb	הם, נמצאים
+was	verb	היה
+were	verb	היו
+been	verb	היה
+have	verb	יש ל־, להחזיק
+has	verb	יש ל־
+had	verb	היה ל־
+do	verb	לעשות
+does	verb	עושה
+did	verb	עשה
+make	verb	לעשות, ליצור
+get	verb	לקבל, להשיג
+go	verb	ללכת, לנסוע
+went	verb	הלך
+gone	verb	הלך, נעלם
+come	verb	לבוא
+came	verb	בא
+take	verb	לקחת
+took	verb	לקח
+give	verb	לתת
+gave	verb	נתן
+say	verb	לומר, להגיד
+said	verb	אמר
+tell	verb	לספר, להגיד
+told	verb	סיפר, אמר
+ask	verb	לשאול, לבקש
+asked	verb	שאל, ביקש
+see	verb	לראות
+saw	verb	ראה
+look	verb	להסתכל
+know	verb	לדעת, להכיר
+knew	verb	ידע
+think	verb	לחשוב
+thought	verb	חשב
+want	verb	לרצות
+need	verb	להזדקק
+feel	verb	להרגיש
+felt	verb	הרגיש
+find	verb	למצוא
+found	verb	מצא
+leave	verb	לעזוב, לצאת
+left	verb	עזב
+put	verb	לשים
+keep	verb	לשמור, להמשיך
+let	verb	לתת, לאפשר
+begin	verb	להתחיל
+start	verb	להתחיל
+seem	verb	להיראות
+help	verb	לעזור
+talk	verb	לדבר
+turn	verb	להסתובב
+show	verb	להראות
+hear	verb	לשמוע
+heard	verb	שמע
+play	verb	לשחק
+run	verb	לרוץ
+ran	verb	רץ
+move	verb	לזוז, להזיז
+live	verb	לחיות, לגור
+believe	verb	להאמין
+hold	verb	להחזיק
+bring	verb	להביא
+brought	verb	הביא
+write	verb	לכתוב
+wrote	verb	כתב
+read	verb	לקרוא
+sit	verb	לשבת
+sat	verb	ישב
+stand	verb	לעמוד
+stood	verb	עמד
+lose	verb	לאבד, להפסיד
+lost	verb	אבד, הפסיד
+pay	verb	לשלם
+meet	verb	לפגוש
+met	verb	פגש
+love	verb	לאהוב
+like	verb	לחבב
+die	verb	למות
+died	verb	מת
+kill	verb	להרוג
+wait	verb	לחכות
+stay	verb	להישאר
+walk	verb	ללכת
+watch	verb	לצפות
+follow	verb	לעקוב
+try	verb	לנסות
+use	verb	להשתמש
+work	verb	לעבוד
+call	verb	לקרוא, להתקשר
+open	verb	לפתוח
+close	verb	לסגור
+change	verb	לשנות
+remember	verb	לזכור
+forget	verb	לשכוח
+understand	verb	להבין
+learn	verb	ללמוד
+marry	verb	להתחתן
+married	verb	התחתן
+born	verb	נולד
+grow	verb	לגדול
+grew	verb	גדל
+become	verb	להפוך ל־
+became	verb	הפך ל־
+retire	verb	לפרוש
+retired	verb	פרש
+remain	verb	להישאר
+remained	verb	נשאר
+pass	verb	לעבור
+passed	verb	עבר
+win	verb	לנצח
+winning	adj	מנצח
+promise	verb	להבטיח
+decide	verb	להחליט
+appear	verb	להופיע
+agree	verb	להסכים
+hope	verb	לקוות, תקווה
+fall	verb	ליפול
+fell	verb	נפל
+cut	verb	לחתוך
+choose	verb	לבחור
+chose	verb	בחר
+send	verb	לשלוח
+sent	verb	שלח
+build	verb	לבנות
+eat	verb	לאכול
+ate	verb	אכל
+drink	verb	לשתות
+sleep	verb	לישון
+dream	noun	חלום
+fight	verb	להילחם
+cry	verb	לבכות
+laugh	verb	לצחוק
+smile	verb	לחייך, חיוך
+man	noun	גבר, איש
+woman	noun	אישה
+men	noun	גברים
+women	noun	נשים
+child	noun	ילד
+children	noun	ילדים
+boy	noun	ילד
+girl	noun	ילדה
+person	noun	אדם
+people	noun	אנשים, עם
+friend	noun	חבר, חברה
+family	noun	משפחה
+mother	noun	אמא, אם
+father	noun	אבא, אב
+sister	noun	אחות
+brother	noun	אח
+son	noun	בן
+daughter	noun	בת
+husband	noun	בעל
+wife	noun	אישה, רעיה
+widow	noun	אלמנה
+widowed	adj	אלמן, אלמנה
+baby	noun	תינוק
+love	noun	אהבה
+life	noun	חיים
+death	noun	מוות
+time	noun	זמן, פעם
+year	noun	שנה
+month	noun	חודש
+week	noun	שבוע
+day	noun	יום
+night	noun	לילה
+morning	noun	בוקר
+evening	noun	ערב
+today	adv	היום
+tomorrow	adv	מחר
+yesterday	adv	אתמול
+hour	noun	שעה
+minute	noun	דקה
+moment	noun	רגע
+home	noun	בית
+house	noun	בית
+room	noun	חדר
+door	noun	דלת
+window	noun	חלון
+kitchen	noun	מטבח
+bed	noun	מיטה
+table	noun	שולחן
+chair	noun	כיסא
+street	noun	רחוב
+city	noun	עיר
+town	noun	עיירה
+country	noun	מדינה, ארץ
+world	noun	עולם
+place	noun	מקום
+road	noun	דרך, כביש
+car	noun	מכונית
+water	noun	מים
+food	noun	אוכל
+bread	noun	לחם
+money	noun	כסף
+work	noun	עבודה
+job	noun	משרה, עבודה
+school	noun	בית ספר
+book	noun	ספר
+word	noun	מילה
+name	noun	שם
+story	noun	סיפור
+letter	noun	מכתב, אות
+film	noun	סרט
+movie	noun	סרט
+star	noun	כוכב
+actress	noun	שחקנית
+actor	noun	שחקן
+fame	noun	תהילה
+spotlight	noun	זרקור, מרכז תשומת הלב
+elite	noun	עילית, אליטה
+member	noun	חבר, איבר
+auction	noun	מכירה פומבית
+cancer	noun	סרטן
+breast	noun	שד, חזה
+secret	noun	סוד
+truth	noun	אמת
+lie	noun	שקר
+fear	noun	פחד
+heart	noun	לב
+eye	noun	עין
+eyes	noun	עיניים
+hand	noun	יד
+hands	noun	ידיים
+face	noun	פנים
+head	noun	ראש
+body	noun	גוף
+voice	noun	קול
+hair	noun	שיער
+light	noun	אור
+dark	adj	חשוך, כהה
+sun	noun	שמש
+moon	noun	ירח
+sky	noun	שמיים
+sea	noun	ים
+tree	noun	עץ
+flower	noun	פרח
+dog	noun	כלב
+cat	noun	חתול
+good	adj	טוב
+bad	adj	רע
+great	adj	גדול, נהדר
+big	adj	גדול
+small	adj	קטן
+little	adj	קטן, מעט
+long	adj	ארוך
+short	adj	קצר
+old	adj	זקן, ישן
+young	adj	צעיר
+new	adj	חדש
+first	adj	ראשון
+last	adj	אחרון
+next	adj	הבא
+same	adj	אותו, זהה
+different	adj	שונה
+important	adj	חשוב
+beautiful	adj	יפה
+happy	adj	שמח, מאושר
+sad	adj	עצוב
+angry	adj	כועס
+afraid	adj	מפחד
+tired	adj	עייף
+sure	adj	בטוח
+real	adj	אמיתי
+true	adj	נכון, אמיתי
+free	adj	חופשי, חינם
+whole	adj	שלם
+best	adj	הטוב ביותר
+better	adj	טוב יותר
+white	adj	לבן
+black	adj	שחור
+red	adj	אדום
+blue	adj	כחול
+green	adj	ירוק
+blond	adj	בלונדיני
+rich	adj	עשיר
+poor	adj	עני
+famous	adj	מפורסם
+private	adj	פרטי
+public	adj	ציבורי
+one	num	אחד
+two	num	שניים
+three	num	שלושה
+four	num	ארבעה
+five	num	חמישה
+six	num	שישה
+seven	num	שבעה
+eight	num	שמונה
+nine	num	תשעה
+ten	num	עשרה
+hundred	num	מאה
+thousand	num	אלף
+decade	noun	עשור
+decades	noun	עשורים
+reference	noun	התייחסות, אזכור
+look	noun	מבט
+help	noun	עזרה
+talk	noun	שיחה
+turn	noun	תור, סיבוב
+show	noun	מופע, תוכנית
+start	noun	התחלה
+use	noun	שימוש
+close	adj	קרוב
+change	noun	שינוי
+play	noun	מחזה, משחק
+fall	noun	נפילה, סתיו
+fight	noun	קרב, מריבה
+watch	noun	שעון
+walk	noun	הליכה
+sleep	noun	שינה
+promise	noun	הבטחה
+left	adj	שמאלי
+open	adj	פתוח
+need	noun	צורך
+like	prep	כמו
