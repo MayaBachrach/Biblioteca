@@ -690,3 +690,10 @@ html,body{height:var(--h,100%)}
 .tog i::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .3s var(--spring)}
 .tog.on i{background:#8e8e93}.tog.on i::after{transform:translateX(14px)}
 #btn-menu .i{width:22px;height:22px}
+
+/* menu v4: consistent line icons, brighter AA, icon theme button */
+#menu>button{color:var(--fg)!important}
+#menu>button .i{width:22px;height:22px;stroke-width:1.8}
+#menu>.aa{color:var(--fg)!important;opacity:1!important}
+#menu>.aa i{font-size:13px}#menu>.aa b{font-size:21px}
+#menu{gap:2px!important}
