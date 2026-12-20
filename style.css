@@ -896,5 +896,8 @@ html.vt-close::view-transition-new(root){z-index:1}
 :root[data-theme=leopard]{--ctl-fg:#111}
 :root[data-theme=crimson]{--ctl-fg:#fff}
 
-/* dark only: the same zebra backdrop behind the library and the book, a touch darker than before */
-#library,#reader{background-color:#050203!important;background-image:linear-gradient(rgba(5,1,2,.8),rgba(5,1,2,.8)),url(img/stripes.jpg)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+/* dark only: ONE zebra backdrop on the page itself; library and book are just content on top of it */
+html{height:100%;background-color:#050203;background-image:linear-gradient(rgba(5,1,2,.88),rgba(5,1,2,.88)),url(img/stripes.jpg);background-size:cover;background-position:center;background-repeat:no-repeat}
+body,#library,#reader{background:none!important}
+/* library actions sit bottom-left, away from the status bar */
+#library>.pill-group{position:fixed!important;left:16px;bottom:calc(18px + var(--safe-b,0px));z-index:12}

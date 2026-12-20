@@ -400,8 +400,8 @@ function flip(from) {   // transform that makes a full-screen layer look like th
   return `translate(${r.left + r.width / 2 - W / 2}px, ${r.top + r.height / 2 - H / 2}px) scale(${r.width / W}, ${r.height / H})`;
 }
 // Circular reveal (View Transitions API) from a point: the same gesture as the light/dark switch.
-// Both screens share the same zebra backdrop, so a circular reveal would be invisible: the book grows out of its cover instead.
-const canReveal = () => false;
+// Both screens sit on one shared zebra backdrop; the circle reveals only the content that changes.
+const canReveal = () => !!document.startViewTransition && !reduced();
 function revealFrom(x, y) {
   const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
   document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] },
