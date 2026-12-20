@@ -54,7 +54,7 @@ const activeTheme = () => (!$('#reader').hidden && settings.theme !== 'auto' ? s
 function applyTheme() {
   const t = activeTheme();
   document.documentElement.dataset.theme = t;
-  $('meta[name=theme-color]').content = { night: '#000', crimson: '#12030a', paper: '#fff', leopard: '#f7f1e6' }[t] || '#000';
+  $('meta[name=theme-color]').content = { night: '#000', crimson: '#0b0b0c', paper: '#f4eee2', leopard: '#f2f2f7' }[t] || '#000';
 }
 darkMQ.addEventListener('change', applyTheme);
 applyTheme();

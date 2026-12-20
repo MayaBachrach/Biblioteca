@@ -441,3 +441,46 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 :root[data-theme=paper] :is(.sheet,#tr,.dlg-card){background:rgba(255,255,255,.93)!important}
 :root[data-theme=leopard] :is(.sheet,#tr,.dlg-card){background:rgba(250,244,232,.94)!important}
 .sheet,#tr,.dlg-card{-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
+
+/* ================= Palette =================
+   Source colours from the reference texture: black #020102 and red #C81406.
+   60% neutral surface · 30% text/lines · 10% red accent. The stripe is only a quiet backdrop, never a colour block. */
+:root[data-theme=crimson]{--bg:#0b0b0c;--page:#0b0b0c;--bg-img:linear-gradient(rgba(8,8,9,.9),rgba(8,8,9,.9)),url(img/stripes.jpg);--fg:#f2f2f3;--muted:#8e8e93;--accent:#e5232b;--card:#1c1c1e;--group:#1c1c1e;--line:rgba(255,255,255,.12);--glass:rgba(40,40,42,.7);--chrome-fg:#f2f2f3;--scrim:rgba(0,0,0,.5);--hl:rgba(255,255,255,.9);--hl-fg:#0b0b0c}
+:root[data-theme=night]{--bg:#000;--page:#000;--bg-img:none;--fg:#d1d1d6;--muted:#8e8e93;--accent:#e5232b;--card:#1c1c1e;--group:#1c1c1e;--line:rgba(255,255,255,.12);--glass:rgba(40,40,42,.7);--chrome-fg:#f2f2f7;--scrim:rgba(0,0,0,.6);--hl:rgba(255,255,255,.9);--hl-fg:#000}
+:root[data-theme=leopard]{--bg:#f2f2f7;--page:#fff;--bg-img:linear-gradient(rgba(242,242,247,.94),rgba(242,242,247,.94)),url(img/stripes.jpg);--fg:#111113;--muted:#6e6e73;--accent:#c8151c;--card:#fff;--group:#fff;--line:rgba(0,0,0,.12);--glass:rgba(255,255,255,.7);--chrome-fg:#111113;--scrim:rgba(0,0,0,.3);--hl:rgba(200,21,28,.16)}
+:root[data-theme=paper]{--bg:#f4eee2;--page:#f4eee2;--bg-img:none;--fg:#2b2620;--muted:#7a7266;--accent:#b3131a;--card:#fbf7ee;--group:#fbf7ee;--line:rgba(43,38,32,.14);--glass:rgba(251,247,238,.75);--chrome-fg:#2b2620;--scrim:rgba(0,0,0,.3);--hl:rgba(179,19,26,.16)}
+
+/* library: stripes sit quietly behind */
+[data-theme=crimson] #library{background-color:#0b0b0c;background-image:linear-gradient(rgba(8,8,9,.78),rgba(8,8,9,.78)),url(img/stripes.jpg);background-size:cover}
+[data-theme=leopard] #library{background-color:#f2f2f7;background-image:linear-gradient(rgba(242,242,247,.93),rgba(242,242,247,.93)),url(img/stripes.jpg);background-size:cover}
+[data-theme=paper] #library{background:#f4eee2}[data-theme=night] #library{background:#000}
+[data-theme=crimson] .book p{color:var(--muted);text-shadow:none}
+[data-theme=crimson] .book h3,[data-theme=crimson] .large-title,[data-theme=crimson] .empty h2,[data-theme=crimson] .empty p{text-shadow:none}
+[data-theme=crimson] .empty p{color:var(--muted)}
+.promo{background:var(--group)!important;color:var(--fg)!important;box-shadow:inset 0 0 0 .5px var(--line)!important}
+.promo small{color:var(--accent);opacity:1}
+.promo i{background:var(--accent)!important;color:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+
+/* glass controls */
+:root{--ctl-fg:var(--accent)}
+:root[data-theme=crimson],:root[data-theme=night]{--ctl-fg:#f2f2f3}
+.glass{background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16),0 6px 20px -8px rgba(0,0,0,.5)}
+:root[data-theme=leopard] .glass,:root[data-theme=paper] .glass{background:rgba(255,255,255,.72);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.06),0 6px 20px -8px rgba(0,0,0,.25)}
+
+/* menus */
+:root[data-theme=crimson] :is(.sheet,#tr,.dlg-card){background:rgba(24,24,26,.94)!important}
+:root[data-theme=night] :is(.sheet,#tr,.dlg-card){background:rgba(20,20,22,.95)!important}
+:root[data-theme=leopard] :is(.sheet,#tr,.dlg-card){background:rgba(247,247,250,.95)!important}
+:root[data-theme=paper] :is(.sheet,#tr,.dlg-card){background:rgba(247,241,230,.96)!important}
+[data-theme=crimson],[data-theme=night]{--sg-in:rgba(255,255,255,.07);--sg-edge:rgba(255,255,255,.12)}
+[data-theme=leopard]{--sg-in:#fff;--sg-edge:rgba(0,0,0,.08)}
+[data-theme=paper]{--sg-in:#fbf7ee;--sg-edge:rgba(43,38,32,.1)}
+[data-theme=crimson] .seg button.on,[data-theme=night] .seg button.on{background:rgba(255,255,255,.18)}
+
+/* theme swatches: stripe only hinted */
+.themes [data-theme=crimson] i{background:linear-gradient(rgba(8,8,9,.8),rgba(8,8,9,.8)),url(img/stripes.jpg);background-size:auto,cover;color:#f2f2f3}
+.themes [data-theme=leopard] i{background:linear-gradient(rgba(255,255,255,.9),rgba(255,255,255,.9)),url(img/stripes.jpg);background-size:auto,cover;color:#111113}
+.themes [data-theme=paper] i{background:#f4eee2;color:#2b2620}
+.themes [data-theme=night] i{background:#000;color:#d1d1d6}
+.themes button i{box-shadow:inset 0 0 0 .5px rgba(128,128,128,.4)}
+.themes button.on i{box-shadow:0 0 0 2px var(--sg-edge,var(--bg)),0 0 0 4px var(--accent)}
