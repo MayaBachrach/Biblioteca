@@ -297,6 +297,11 @@ const NIQQUD = /[\u0591-\u05C7]/g;
 const HE_PREFIX = new Set([...'והבכלמש']);
 const stripPunct = (w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
 
+// irregular English forms -> base word (shook -> shake, men -> man)
+const IRREG = Object.assign(Object.create(null), Object.fromEntries('arose:arise arisen:arise awoke:awake awoken:awake was:be were:be been:be am:be is:be are:be bore:bear borne:bear born:bear beaten:beat became:become began:begin begun:begin bent:bend bent:bend bound:bind bound:bind bit:bite bitten:bite bled:bleed bled:bleed blew:blow blown:blow broke:break broken:break bred:breed bred:breed brought:bring brought:bring built:build built:build burnt:burn burnt:burn bought:buy bought:buy caught:catch caught:catch chose:choose chosen:choose clung:cling clung:cling came:come crept:creep crept:creep dealt:deal dealt:deal dug:dig dug:dig dove:dive dived:dive did:do done:do does:do drew:draw drawn:draw dreamt:dream dreamt:dream drank:drink drunk:drink drove:drive driven:drive dwelt:dwell dwelt:dwell ate:eat eaten:eat fell:fall fallen:fall fed:feed fed:feed felt:feel felt:feel fought:fight fought:fight found:find found:find fled:flee fled:flee flung:fling flung:fling flew:fly flown:fly flies:fly forbade:forbid forbidden:forbid forgot:forget forgotten:forget forgave:forgive forgiven:forgive froze:freeze frozen:freeze got:get gotten:get gave:give given:give went:go gone:go goes:go ground:grind ground:grind grew:grow grown:grow hung:hang hung:hang had:have had:have has:have heard:hear heard:hear hid:hide hidden:hide held:hold held:hold kept:keep kept:keep knelt:kneel knelt:kneel knew:know known:know laid:lay laid:lay led:lead led:lead leant:lean leant:lean leapt:leap leapt:leap learnt:learn learnt:learn left:leave left:leave lent:lend lent:lend lay:lie lain:lie lit:light lit:light lost:lose lost:lose made:make made:make meant:mean meant:mean met:meet met:meet misled:mislead misled:mislead mistook:mistake mistaken:mistake overcame:overcome oversaw:oversee overseen:oversee overtook:overtake overtaken:overtake paid:pay paid:pay proved:prove proven:prove rode:ride ridden:ride rang:ring rung:ring rose:rise risen:rise ran:run said:say said:say saw:see seen:see sought:seek sought:seek sold:sell sold:sell sent:send sent:send sewed:sew sewn:sew shook:shake shaken:shake shone:shine shone:shine shot:shoot shot:shoot showed:show shown:show shrank:shrink shrunk:shrink sang:sing sung:sing sank:sink sunk:sink sat:sit sat:sit slew:slay slain:slay slept:sleep slept:sleep slid:slide slid:slide slung:sling slung:sling smelt:smell smelt:smell spoke:speak spoken:speak sped:speed sped:speed spelt:spell spelt:spell spent:spend spent:spend spilt:spill spilt:spill spun:spin spun:spin spat:spit spat:spit sprang:spring sprung:spring stood:stand stood:stand stole:steal stolen:steal stuck:stick stuck:stick stung:sting stung:sting stank:stink stunk:stink strode:stride stridden:stride struck:strike stricken:strike strung:string strung:string strove:strive striven:strive swore:swear sworn:swear swept:sweep swept:sweep swelled:swell swollen:swell swam:swim swum:swim swung:swing swung:swing took:take taken:take taught:teach taught:teach tore:tear torn:tear told:tell told:tell thought:think thought:think threw:throw thrown:throw trod:tread trodden:tread understood:understand understood:understand undertook:undertake undertaken:undertake undid:undo undone:undo woke:wake woken:wake wore:wear worn:wear wove:weave woven:weave wept:weep wept:weep won:win won:win wound:wind wound:wind withdrew:withdraw withdrawn:withdraw wrung:wring wrung:wring wrote:write written:write men:man women:woman children:child feet:foot teeth:tooth geese:goose mice:mouse people:person dying:die lying:lie tying:tie'.split(' ').map((p) => p.split(':'))));
+// contractions -> what to look up (the pack also has many of them as words of their own)
+const CONTRACT = Object.assign(Object.create(null), { "can't": ['cannot', 'can'], "won't": ['will'], "shan't": ['shall'], "ain't": ['be'], "i'm": ['i'], "let's": ['let'],
+  "gonna": ['going to', 'go'], "wanna": ['want'], "gotta": ['got to', 'must'], "y'all": ['you'], "o'clock": ['clock'], "'em": ['them'] });
 function candidates(word, lang) {
   const out = []; const add = (w) => { if (w && !out.includes(w)) out.push(w); };
   let w = stripPunct(word.replace(/[’‘]/g, "'"));
@@ -311,20 +316,45 @@ function candidates(word, lang) {
   }
   add(w); const lw = w.toLowerCase(); add(lw);
   if (lang === 'en') {
+    if (CONTRACT[lw]) CONTRACT[lw].forEach(add);
     const s = lw.replace(/'s$|s'$/, ''); add(s);
+    if (IRREG[s]) add(IRREG[s]);
+    if (s.includes('-')) { add(s.replace(/-/g, '')); add(s.replace(/-/g, ' ')); const parts = s.split('-').filter((p) => p.length > 1); parts.reverse().forEach((p) => { add(p); if (IRREG[p]) add(IRREG[p]); }); }
     const rules = [[/ies$/, 'y'], [/ied$/, 'y'], [/ves$/, 'f'], [/ves$/, 'fe'], [/(ss|x|ch|sh|z)es$/, '$1'], [/s$/, ''], [/ied$/, 'y'], [/ed$/, ''], [/ed$/, 'e'], [/d$/, ''],
-      [/(.)\1ing$/, '$1'], [/ing$/, ''], [/ing$/, 'e'], [/(.)\1ed$/, '$1'], [/ly$/, ''], [/ily$/, 'y'], [/(.)\1er$/, '$1'], [/ier$/, 'y'], [/er$/, ''], [/er$/, 'e'], [/(.)\1est$/, '$1'], [/iest$/, 'y'], [/est$/, ''], [/est$/, 'e'], [/n't$/, ''], [/'ll$|'re$|'ve$|'d$|'m$/, '']];
+      [/(.)\1ing$/, '$1'], [/ing$/, ''], [/ing$/, 'e'], [/(.)\1ed$/, '$1'], [/ly$/, ''], [/ily$/, 'y'], [/ally$/, ''], [/ly$/, 'le'], [/(.)\1er$/, '$1'], [/ier$/, 'y'], [/er$/, ''], [/er$/, 'e'], [/(.)\1est$/, '$1'], [/iest$/, 'y'], [/est$/, ''], [/est$/, 'e'], [/n't$/, ''], [/'ll$|'re$|'ve$|'d$|'m$/, '']];
     for (const [re, rep] of rules) if (re.test(s)) add(s.replace(re, rep));
   }
   return out;
 }
 
-async function lookup(word, from, to) {
+async function lookup(word, from, to, midSentence = true) {
   const id = `${from}-${to}`;
   if (!Packs.installed.has(id)) return { status: 'nopack', id };
   const pack = await Packs.load(id); if (!pack) return { status: 'nopack', id };
-  for (const c of candidates(word, from)) {
-    const i = pack.idx[c]; if (i !== undefined) return { status: 'ok', id, key: c, entry: pack.defs[i] };
+  const find = (w) => { for (const c of candidates(w, from)) { const i = pack.idx[c]; if (i !== undefined) return { key: c, entry: pack.defs[i] }; } return null; };
+  const hit = find(word); if (hit) return { status: 'ok', id, ...hit };
+  if (from === 'en') {
+    const lw = stripPunct(word).toLowerCase();
+    if (to === 'he') {   // word families the dictionary may not list: un-X, X-less, X-ness
+      const neg = lw.startsWith('un') && lw.length > 5 && find(lw.slice(2));
+      if (neg) { const adj = neg.entry.filter(([p]) => /adj|adv/.test(p)); if (adj.length) return { status: 'ok', id, key: 'un + ' + neg.key, entry: adj.map(([p, g]) => [p, g.map((x) => 'לא ' + x)]) }; }
+      const less = /less(ly|ness)?$/.test(lw) && find(lw.replace(/less(ly|ness)?$/, ''));
+      if (less) return { status: 'ok', id, key: less.key + ' + less', entry: [['adj', less.entry[0][1].slice(0, 2).map((x) => 'חסר ' + x)]] };
+      const ness = /ness$/.test(lw) && find(lw.replace(/ness$/, '').replace(/i$/, 'y'));
+      if (ness) return { status: 'ok', id, key: ness.key + ' + ness', entry: [['noun', ness.entry[0][1].slice(0, 2).map((x) => 'היות ' + x)]] };
+    }
+    // compound words (fingertips = finger + tips, waistline = waist + line): both halves must be whole dictionary words,
+    // and words that look inflected or derived are left alone, so 'florist' never becomes 'flo + rist'
+    if (!/(ing|ed|ly|er|est|ate|ous|ive|ist|ism|ity|ion|ment|able|ible|al|ic|ant|ent|ure)$/.test(lw.replace(/s$/, ''))) {
+      const STOP = new Set(['for', 'out', 'dis', 'pre', 'sub', 'subs', 'trans', 'mis', 'miss', 'con', 'com', 'dec', 'can', 'end', 'inter', 'per', 'pro', 'bon', 'non', 'anti', 'semi', 'auto']);
+      const exact = (w) => { const i = pack.idx[w] ?? pack.idx[w.replace(/s$/, '')]; return i === undefined ? null : { key: pack.idx[w] !== undefined ? w : w.replace(/s$/, ''), entry: pack.defs[i] }; };
+      for (let k = lw.length - 4; k >= 3; k--) {
+        const h1 = lw.slice(0, k); if (STOP.has(h1) || (h1.endsWith('s') && exact(h1.slice(0, -1)))) continue;   // pin+stripes, not pins+tripes
+        const a = exact(h1), b = a && exact(lw.slice(k));
+        if (a && b) return { status: 'ok', id, key: a.key + ' + ' + b.key, entry: [['compound', [`${a.key}: ${a.entry[0][1].slice(0, 2).join(', ')}`, `${b.key}: ${b.entry[0][1].slice(0, 2).join(', ')}`]]] };
+      }
+    }
+    if (midSentence && /^\p{Lu}/u.test(stripPunct(word))) return { status: 'name', id };
   }
   return { status: 'miss', id };
 }
@@ -750,10 +780,13 @@ function closeTr() {
 }
 $('#tr-close').addEventListener('click', closeTr);
 
-const POS = { noun: 'noun', verb: 'verb', adj: 'adjective', adv: 'adverb', name: 'name', intj: 'interjection', prep: 'preposition', pron: 'pronoun', conj: 'conjunction', particle: 'particle', num: 'number', det: 'determiner', phrase: 'phrase', prefix: 'prefix', suffix: 'suffix', character: 'letter', symbol: 'symbol', article: 'article', contraction: 'contraction' };
+const POS = { noun: 'noun', verb: 'verb', adj: 'adjective', adv: 'adverb', name: 'name', intj: 'interjection', prep: 'preposition', pron: 'pronoun', conj: 'conjunction', particle: 'particle', num: 'number', det: 'determiner', phrase: 'phrase', prefix: 'prefix', suffix: 'suffix', character: 'letter', symbol: 'symbol', article: 'article', contraction: 'contraction', compound: 'compound word' };
 
 async function translateHit({ word, range }) {
   state.tapped = word; highlight(range);
+  // a capital letter means a name only when it isn't just starting a sentence
+  const before = (range.startContainer.textContent || '').slice(0, range.startOffset).trimEnd();
+  state.midSentence = before.length > 0 && !/[.!?:"“”‘’'—–(\[]$/.test(before);
   const rect = range.getBoundingClientRect();
   tr.classList.toggle('top', rect.bottom > innerHeight * 0.5);
   clearTimeout(trOut); tr.classList.remove('out'); tr.hidden = false; tr.scrollTop = 0; tr.removeAttribute('style');
@@ -761,7 +794,7 @@ async function translateHit({ word, range }) {
 }
 async function renderTr(word) {
   const from = bookLang(), to = targetLang();
-  const res = await lookup(word, from, to);
+  const res = await lookup(word, from, to, state.midSentence);
   if (state.tapped !== word) return;
   const rtlWord = /[\u0590-\u05FF]/.test(word);
   const head = `<div class="tr-word" dir="${rtlWord ? 'rtl' : 'ltr'}">${esc(word)}</div>`;
@@ -771,10 +804,11 @@ async function renderTr(word) {
     return;
   }
   const foot = `<div class="tr-foot"><span class="dot"></span> Offline · ${Packs.name(from)} → ${Packs.name(to)}</div>`;
-  if (res.status === 'miss') { trBody.innerHTML = head + `<p class="tr-miss">No entry found for “${esc(word)}”.</p>` + foot; return; }
+  if (res.status === 'name') { trBody.innerHTML = head + `<span class="tr-pos">name</span><p class="tr-miss">A name of a person or place. Names stay as they are.</p>` + foot; return; }
+  if (res.status === 'miss') { trBody.innerHTML = head + `<p class="tr-miss">This word isn’t in the offline dictionary yet.</p>` + foot; return; }
   const outRtl = to === 'he';
   const sub = res.key.toLowerCase() !== stripPunct(word).toLowerCase() ? `<div class="tr-sub" dir="${/[\u0590-\u05FF]/.test(res.key) ? 'rtl' : 'ltr'}">↳ ${esc(res.key)}</div>` : '';
-  trBody.innerHTML = head + sub + res.entry.map(([pos, gl]) => `<span class="tr-pos">${esc(POS[pos] || pos)}</span><ol class="tr-gl" dir="${outRtl ? 'rtl' : 'ltr'}">${gl.map((g) => `<li>${esc(g)}</li>`).join('')}</ol>`).join('') + foot;
+  trBody.innerHTML = head + sub + res.entry.map(([pos, gl]) => `${pos ? `<span class="tr-pos">${esc(POS[pos] || pos)}</span>` : ''}<ol class="tr-gl" dir="${pos === 'compound' ? 'ltr' : outRtl ? 'rtl' : 'ltr'}">${gl.map((g) => `<li dir="auto">${esc(g)}</li>`).join('')}</ol>`).join('') + foot;
 }
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmtBytes = (b) => (b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b / 1e3) + ' KB');

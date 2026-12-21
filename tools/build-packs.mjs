@@ -62,6 +62,16 @@ async function fetchRaw(name) {
   return file;
 }
 
+async function fetchMuse() {
+  const file = path.join(rawDir, 'muse-en-he.txt');
+  if (!fs.existsSync(file) || fs.statSync(file).size < 1e5) {
+    const res = await fetch('https://media.githubusercontent.com/media/tomlimi/MT-Tokenizer-Bias/1b404eaab3255d52598837a6940c5cd22ab84330/data/muse-dic/en-he.txt');
+    if (!res.ok) throw new Error(`MUSE: HTTP ${res.status}`);
+    fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+  }
+  return fs.readFileSync(file, 'utf8');
+}
+
 const manifest = { generated: new Date().toISOString(), packs: [] };
 const mfPath = path.join(outDir, 'manifest.json');
 if (fs.existsSync(mfPath)) manifest.packs = JSON.parse(fs.readFileSync(mfPath, 'utf8')).packs;
@@ -134,6 +144,20 @@ for (const code of wanted) {
       const old = rev.get(k) || new Map(); const m = new Map(cm);
       for (const [pos, ls] of old) if (!m.has(pos)) m.set(pos, ls);
       rev.set(k, m);
+    }
+  }
+  if (code === 'he') {   // MUSE bilingual dictionary (Conneau et al. 2018, CC BY-NC 4.0): fills words Wiktionary lacks
+    const muse = await fetchMuse(); const add = new Map();
+    for (const row of muse.split('\n')) {
+      const [en, he] = row.split('\t'); if (!en || !he || !/^[a-z][a-z'-]*$/.test(en) || !/^[\u05D0-\u05EA'"״׳-]+$/.test(he)) continue;
+      if (rev.has(en)) continue;
+      let a = add.get(en); if (!a) add.set(en, (a = []));
+      if (!a.includes(he)) a.push(he);
+    }
+    for (const [en, list] of add) {
+      // drop forms that are just another candidate with a clitic prefix (ה, ו, ש, ב, ל, מ, כ)
+      const keep = list.filter((h) => !(h.length > 2 && 'הושבלמכ'.includes(h[0]) && list.includes(h.slice(1))));
+      rev.set(en, new Map([['', keep.slice(0, 3)]]));
     }
   }
   for (const [key, m] of rev) {

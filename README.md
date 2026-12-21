@@ -26,4 +26,4 @@ In the reader, the **⋯** button opens contents, text size and light/dark.
 A static site with no build step: serve the folder from any web host.
 Rebuild the language packs with `node tools/build-packs.mjs he`.
 
-Dictionary data: Wiktionary (CC BY-SA 3.0 / GFDL), extracted by Wiktextract and Vuizur's Wiktionary-Dictionaries.
+Dictionary data: Wiktionary (CC BY-SA 3.0 / GFDL), extracted by Wiktextract and Vuizur's Wiktionary-Dictionaries; the MUSE English–Hebrew dictionary (Conneau et al., 2018, CC BY-NC 4.0); and a hand-written core list in `tools/core-en-he.tsv`.
